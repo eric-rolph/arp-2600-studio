@@ -7,7 +7,7 @@ export class PatchHistory{
  travel(redo=false){this.flush();const from=redo?this.future:this.past,to=redo?this.past:this.future;if(!from.length)return;to.push(this.current);this.current=from.pop();this.applying=true;try{this.apply(JSON.parse(this.current));}finally{this.applying=false;this.current=this.snapshot();this.notify();}}
 }
 export function setupHistory({engine,load,status}){
- const row=document.createElement('div');row.className='patch-history';row.innerHTML='<button id="patch-undo" disabled title="Undo patch edit (Ctrl/⌘ Z)">Undo</button><button id="patch-redo" disabled title="Redo patch edit (Ctrl/⌘ Shift Z)">Redo</button><span>Controls, cables, matrix &amp; performance loop</span>';document.querySelector('.preset-field').append(row);
+ const row=document.createElement('div');row.className='patch-history';row.innerHTML='<button id="patch-undo" disabled title="Undo patch edit (Ctrl/⌘ Z)">Undo</button><button id="patch-redo" disabled title="Redo patch edit (Ctrl/⌘ Shift Z)">Redo</button><span>Controls, cables &amp; performance loop</span>';document.querySelector('.preset-field').append(row);
  const undo=row.querySelector('#patch-undo'),redo=row.querySelector('#patch-redo');
  const h=new PatchHistory(()=>engine.state,p=>load(p,'Restored patch edit.'),()=>{undo.disabled=!h.past.length;redo.disabled=!h.future.length;});
  engine.addEventListener('patchchange',()=>h.changed());

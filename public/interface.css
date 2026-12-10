@@ -18,6 +18,12 @@ output,input[type=number],.meter-line{font-variant-numeric:tabular-nums}
 .jack-label{font-size:10px;line-height:1.35}.normal-label{font-size:9px;line-height:1.3;color:#aab49d}.jacks{border-top-color:#58664f;row-gap:12px;padding-top:12px}.jack{width:21px;height:21px;min-width:21px}.jack.output{border-color:#dfa16f}.jack:focus-visible{outline:3px solid var(--focus);outline-offset:5px}
 .module-toggle{font-size:10px;line-height:1.4;min-height:30px;border-color:#57624f}.keyboard-controls>span{font-size:9px}.keyboard-controls label{font-size:10px}.keyboard-extras button,.octave-row button{min-height:30px!important}
 .transport-buttons button{min-height:38px}.session-controls{padding-top:12px;border-top:1px solid #58654f;margin-top:14px!important}.take-controls label{font-size:10px}.take-buttons button,.take-controls button{min-height:30px!important}.scope-heading,.meter-line{font-size:10px}.scope-key{font-size:10px}
+@media(max-width:1520px) and (min-width:1381px){
+ .module{padding:12px 9px 11px}.faders{gap:4px}.fader>span{font-size:10px;letter-spacing:-.15px;line-height:1.25}
+}
+@media(max-width:1380px) and (min-width:1251px){
+ .module{padding:11px 7px 10px}.faders{gap:3px}.fader>span{font-size:9px;letter-spacing:-.2px;line-height:1.2}.fader output{font-size:10px}
+}
 @media(max-width:560px){
  .masthead{padding-bottom:18px}.header-right #help{display:inline-block}.header-right{gap:6px}.header-right button{font-size:11px;padding-inline:9px}.identity h1{font-size:23px}
  .preset-field{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}.preset-field label:not(.button){grid-column:1/-1}.preset-field select{grid-column:1/-1;min-width:0;width:100%}.preset-field button{font-size:12px}
