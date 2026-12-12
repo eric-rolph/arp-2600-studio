@@ -9,6 +9,11 @@ export function polyBlep(t,dt) {
   if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1;}
   return 0;
 }
+export function polyBlamp(t,dt) {
+  if(t<dt){const u=t/dt-1;return -dt*u*u*u/6;}
+  if(t>1-dt){const u=(t-1)/dt+1;return dt*u*u*u/6;}
+  return 0;
+}
 export class Envelope {
   constructor(){this.value=0;this.stage=0;this.gate=false;}
   tick(gate,a,d,s,r,rate,retrigger=false){
@@ -53,7 +58,7 @@ export class SynthCore {
   constructor(rate=48000){
     this.calibration=calibrationDefaults();this.rate=rate;this.osRate=rate*2;this.params={...defaults};this.target={...defaults};this.routes={};
     this.signals=Object.fromEntries(Object.values(normal).map(s=>[s,0]));
-    this.phases=[0,.23,.51];this.tri=0;this.pink=[0,0,0];this.lowNoise=0;this.seed=173812;
+    this.phases=[0,.23,.51];this.pink=[0,0,0];this.lowNoise=0;this.seed=173812;
     this.filter=new Ladder();this.springL=new Spring(rate);this.springR=new Spring(rate*1.013);
     this.adsr=new Envelope();this.ar=new Envelope();this.note=48;this.lowerNote=48;this.upperNote=48;this.pitch=0;this.upperPitch=0;this.velocity=1;this.gate=false;this.retrigger=false;
     this.follow=0;this.clockPhase=0;this.lfoPhase=0;this.sh=0;this.shHigh=false;this.switchState=false;this.lag=0;
@@ -114,7 +119,7 @@ export class SynthCore {
         const saw=2*t-1-polyBlep(t,dt);
         const pulse=(t<pw?1:-1)+polyBlep(t,dt)-polyBlep((t-pw+1)%1,dt);
         s[base+'saw']=saw;s[base+'pulse']=pulse;
-        if(k===1){s.v2sine=Math.sin(TAU*t);this.tri=dt*4*((t<.5?1:-1)+polyBlep(t,dt)-polyBlep((t+.5)%1,dt))+(1-dt*4)*this.tri;s.v2tri=this.tri*3;}
+        if(k===1){s.v2sine=Math.sin(TAU*t);s.v2tri=4*Math.abs(t-.5)-1-8*polyBlamp(t,dt)+8*polyBlamp((t+.5)%1,dt);}
         this.phases[k]=(t+dt)%1;
       }
       let ring=this.input('ringA')*p.ringX*this.input('ringB')*p.ringY;

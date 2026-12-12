@@ -11,10 +11,10 @@ export function describeMidi(data) {
   if (status >= 240) return {channel: null, kind: ({248:'Clock',250:'Start',251:'Continue',252:'Stop',242:'Song position'})[status] || 'System', text: ''};
   const type = status & 240, channel = (status & 15) + 1;
   if (!Number.isInteger(a) || a < 0 || a > 127 || (![192,208].includes(type) && (!Number.isInteger(b) || b < 0 || b > 127))) return null;
-  const note = ['C','Câ™¯','D','Dâ™¯','E','F','Fâ™¯','G','Gâ™¯','A','Aâ™¯','B'][a % 12] + (Math.floor(a / 12) - 1);
-  if (type === 144 && b) return {channel, kind:'Note on', text:`${note} Â· velocity ${b}`, note:a, velocity:b};
+  const note = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][a % 12] + (Math.floor(a / 12) - 1);
+  if (type === 144 && b) return {channel, kind:'Note on', text:`${note} · velocity ${b}`, note:a, velocity:b};
   if (type === 128 || type === 144) return {channel, kind:'Note off', text:note, note:a};
-  if (type === 176) return {channel, kind:'Control', text:`CC ${a} Â· ${b}`, cc:a, value:b};
+  if (type === 176) return {channel, kind:'Control', text:`CC ${a} · ${b}`, cc:a, value:b};
   if (type === 224) return {channel, kind:'Pitch bend', text:String(((b << 7) | a) - 8192), value:((b << 7) | a) - 8192};
   return {channel, kind:({160:'Key pressure',192:'Program',208:'Pressure'})[type], text:String(a)};
 }
@@ -55,10 +55,11 @@ export function bindMidiInputs(engine) {
         engine.sustainPedal(false, owner);
         engine.dropNotes(key => String(key).startsWith(owner + '-'));
       }
-      if (n === 121) { engine.sustainPedal(false, owner); engine.set('bend', 0); engine.set('expression', 0); }
+      const modTarget = Object.hasOwn(engine.params, 'expression') ? 'expression' : 'mod';
+      if (n === 121) { engine.sustainPedal(false, owner); engine.set('bend', 0); engine.set(modTarget, 0); }
       const useDefault = engine.dispatchEvent(new CustomEvent('midicc', {cancelable:true, detail:{device:input.id,name:input.name,channel,cc:n,value:v}}));
       if (useDefault) {
-        if (n === 1 || n === 11) engine.set('expression', v / 127);
+        if (n === 1 || n === 11) engine.set(modTarget, v / 127);
         if (n === 7) engine.set('master', v / 127);
       }
       engine.dispatchEvent(new Event('control'));

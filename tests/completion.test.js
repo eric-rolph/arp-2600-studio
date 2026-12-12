@@ -40,6 +40,14 @@ test('tracking rejects duplicate files, narrow ranges, outliers and out-of-range
  assert.throws(()=>fitTracking(measurements(12,1.2),'arp'),/outside/);
 });
 
+test('MIDI mod wheel, expression, reset all controllers and message formatting work for ARP 2600',()=>{
+ const {engine,a}=fixture();
+ const sharp=describeMidi([144,61,100]),cc=describeMidi([176,1,127]);
+ assert.equal(sharp.text,'C♯4 · velocity 100');assert.equal(cc.text,'CC 1 · 127');
+ a.onmidimessage({data:[176,1,127]});assert.equal(engine.params.mod,1);
+ a.onmidimessage({data:[176,11,64]});assert.ok(Math.abs(engine.params.mod-64/127)<1e-6);
+ a.onmidimessage({data:[176,121,0]});assert.equal(engine.params.mod,0);assert.equal(engine.params.bend,0);
+});
 test('microphone switching discards late streams and Stop cancels pending permission',async t=>{
  const pending=new Map(),connected=[],engine=new Engine();
  const makeStream=id=>{const track={stopped:false,stop(){this.stopped=true;}};return {id,track,getTracks:()=>[track],getAudioTracks:()=>[track]};};

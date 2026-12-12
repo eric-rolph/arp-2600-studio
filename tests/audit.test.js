@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {Engine} from '../public/engine.js';
 import {Tape} from '../public/tape.js';
 import {SynthCore} from '../public/dsp.js';
+import {controls} from '../public/patch-state.js';
+import {PatchHistory} from '../public/history.js';
 test('unheld note-off is inert; releasing a held key never retriggers the remaining note',()=>{
  const engine=new Engine(),messages=[];engine.send=(type,data)=>messages.push({type,...data});engine.on(60);engine.on(64);messages.length=0;engine.off(99);assert.equal(messages.length,0);engine.off(64);assert.equal(messages.at(-1).note,60);assert.equal(messages.at(-1).retrigger,false);
 });
@@ -25,4 +27,10 @@ test('ARP output DC rejection keeps the same bass response at all tested rates',
 
 test('audio import reserves the current recording slot and checks the limit after decoding',async()=>{
  const tape=new Tape({ctx:{decodeAudioData:async()=>({duration:1,numberOfChannels:1})}});tape.init=async()=>{};const file={size:1,arrayBuffer:async()=>new ArrayBuffer(1)};tape.takes=Array(7).fill({});tape.recording=true;await assert.rejects(tape.importFile(file),/Maximum eight/);tape.recording=false;let finishDecode;tape.engine.ctx.decodeAudioData=()=>new Promise(resolve=>finishDecode=resolve);const pending=tape.importFile(file);await new Promise(resolve=>setTimeout(resolve,0));tape.takes.push({});finishDecode({duration:1,numberOfChannels:1});await assert.rejects(pending,/Maximum eight/);assert.equal(tape.takes.length,8);
+});
+test('efGain uses logarithmic control mapping and empty PatchHistory travel is a no-op',()=>{
+ assert.equal(controls.efGain.log,true);assert.equal(controls.efGain.min,.1);assert.equal(controls.efGain.max,10);
+ let state={cutoff:2200},applied=0;const h=new PatchHistory(()=>state,next=>{state=next;applied++;});
+ assert.equal(h.travel(false),false);assert.equal(h.travel(true),false);assert.equal(applied,0);
+ state={cutoff:800};h.flush();assert.equal(h.travel(false),true);assert.equal(state.cutoff,2200);assert.equal(h.travel(true),true);assert.equal(state.cutoff,800);
 });

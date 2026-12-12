@@ -23,7 +23,7 @@ let powerBusy=false,micBusy=false,lastMeter={peak:0,mic:0,ef:0},userPresets=Obje
 const sourceNames=Object.fromEntries(sources),destNames=Object.fromEntries(destinations.map(([id,name])=>[id,name]));
 function status(message,error=false){$('#status').textContent=message;$('#status').style.color=error?'#ffae90':'';}
 function safe(fn){return async(...args)=>{try{await fn(...args);}catch(e){status(e.message||String(e),true);}};}
-function fmt(v,unit){if(unit==='Hz')return v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)+'Hz';if(unit==='s')return v<1?Math.round(v*1000)+'ms':v.toFixed(1)+'s';if(unit==='st')return (v>0?'+':'')+v.toFixed(0);if(unit==='ct')return (v>0?'+':'')+v.toFixed(0)+'¢';if(unit==='V')return v.toFixed(1)+'V';if(unit==='x')return v.toFixed(1)+'×';return Math.round(v*100)+'%';}
+function fmt(v,unit){if(unit==='Hz')return v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)+'Hz';if(unit==='s')return v<1?Math.round(v*1000)+'ms':v.toFixed(1)+'s';if(unit==='st')return (v>0?'+':'')+v.toFixed(0);if(unit==='ct')return (v>0?'+':'')+v.toFixed(0)+'¢';if(unit==='V')return v.toFixed(1)+'V';if(unit==='x'||unit==='×')return v.toFixed(1)+'×';return Math.round(v*100)+'%';}
 function fader(key,label,min=0,max=1,unit='',log=false){
   controls.set(key,{min,max,unit,log});const value=defaults[key];const position=log?Math.log(value/min)/Math.log(max/min):value;
   return `<label class="fader" title="${label}. Double-click to reset."><span>${label}</span><div class="slot"><input type="range" data-param="${key}" aria-label="${key}: ${label}" min="${log?0:min}" max="${log?1:max}" step="${log?.001:(max-min)/1000}" value="${position}"></div><output data-value="${key}">${fmt(value,unit)}</output></label>`;
@@ -132,7 +132,8 @@ $('#manual-gate').onpointerdown=safe(async e=>{manualHeld=true;e.target.setPoint
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('#manual-gate').addEventListener(ev,()=>{manualHeld=false;engine.off('manual');highlightKeys();});
 $('#oct-down').onclick=()=>octave(-1);$('#oct-up').onclick=()=>octave(1);
 window.addEventListener('keydown',safe(async e=>{if(e.target.matches('input,select,textarea')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key.toLowerCase();if(e.repeat)return;if(key==='escape'){patchBay.cancel();engine.panic();highlightKeys();return;}if(key==='z')return octave(-1);if(key==='x')return octave(1);if(key in keymap){e.preventDefault();pendingKeys.add(key);await engine.start();if(pendingKeys.has(key))engine.on(60+keymap[key],1,'key-'+key);highlightKeys();}}));
-window.addEventListener('keyup',e=>{const key=e.key.toLowerCase();pendingKeys.delete(key);if(key in keymap){engine.off('key-'+key);highlightKeys();}});
+const shiftedKeys={':':';','"':"'"};
+window.addEventListener('keyup',e=>{const key=shiftedKeys[e.key]||e.key.toLowerCase();pendingKeys.delete(key);if(key in keymap){engine.off('key-'+key);highlightKeys();}});
 window.addEventListener('blur',()=>{pendingKeys.clear();pointers.clear();engine.dropNotes(id=>String(id).startsWith('key-')||String(id).startsWith('pointer-')||id==='manual');manualHeld=false;highlightKeys();});
 window.addEventListener('beforeunload',e=>{if(tape.takes.length||tape.recording){e.preventDefault();e.returnValue='';}});
 

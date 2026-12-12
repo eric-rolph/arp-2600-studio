@@ -25,7 +25,7 @@ export class Engine extends EventTarget {
     this.bus.connect(this.master).connect(this.limiter).connect(this.analyser).connect(ctx.destination);
     this.synth.port.onmessage=({data})=>this.dispatchEvent(new CustomEvent('meter',{detail:data}));
     this.synth.onprocessorerror=()=>this.dispatchEvent(new CustomEvent('error',{detail:'The audio processor stopped. Reload the page to restart it.'}));
-    this.configure();await ctx.resume();
+    this.configure();if(this.notes.size)this.trigger(true);await ctx.resume();
     this.dispatchEvent(new Event('ready'));
   }
   send(type,data={}){this.synth?.port.postMessage({type,...data});}

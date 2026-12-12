@@ -21,3 +21,23 @@ test('denied microphone permission leaves the control usable and routing intact'
 test('output meter includes tape playback, follows master gain, and clears on suspension',async({page})=>{
  await page.locator('#power').click();await page.evaluate(async()=>{const {engine,tape}=studio,ctx=engine.ctx,b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);for(let i=0;i<b.length;i++)b.getChannelData(0)[i]=.2*Math.sin(i/ctx.sampleRate*Math.PI*2*220);tape.takes=[{id:'meter',name:'Meter',wet:b,dry:null,wetGain:1,dryGain:0,offset:0,rate:1,reverse:false,muted:false}];await tape.play();});await expect.poll(()=>page.locator('#out-meter').evaluate(el=>el.value)).toBeGreaterThan(.02);await page.evaluate(()=>studio.engine.set('master',0));await expect.poll(()=>page.locator('#out-meter').evaluate(el=>el.value)).toBeLessThan(.0001);await page.locator('#power').click();await expect(page.locator('#out-meter')).toHaveJSProperty('value',0);expect(await page.evaluate(()=>studio.engine.micAnalyser.fftSize)).toBe(await page.evaluate(()=>studio.engine.analyser.fftSize));
 });
+test('shifted punctuation key release, MIDI mod wheel formatting and efGain automation readouts stay accurate',async({page})=>{
+ await page.locator('#power').click();await expect(page.locator('#audio-state')).toHaveText('ENGINE RUNNING');
+ await page.keyboard.down(';');await expect.poll(()=>page.evaluate(()=>studio.engine.notes.size)).toBe(1);
+ await page.keyboard.down('Shift');await page.keyboard.up(':');await page.keyboard.up('Shift');
+ await expect.poll(()=>page.evaluate(()=>studio.engine.notes.size)).toBe(0);
+ await page.evaluate(()=>{window.modMidi={id:'m',name:'Mod Key',state:'connected'};navigator.requestMIDIAccess=async()=>({inputs:new Map([['m',window.modMidi]]),outputs:new Map()});});
+ await page.locator('#hardware-panel > summary').click();await page.locator('#hardware-midi-enable').click();
+ await page.evaluate(()=>{window.modMidi.onmidimessage({data:[144,61,100]});window.modMidi.onmidimessage({data:[176,1,127]});});
+ expect(await page.evaluate(()=>studio.engine.params.mod)).toBe(1);
+ await expect(page.locator('#hardware-midi-log')).toContainText('C♯4 · velocity 100');
+ await expect(page.locator('#hardware-midi-log')).toContainText('CC 1 · 127');
+ await page.evaluate(()=>{window.modMidi.onmidimessage({data:[176,121,0]});window.modMidi.onmidimessage({data:[128,61,0]});});
+ expect(await page.evaluate(()=>studio.engine.params.mod)).toBe(0);
+ await page.evaluate(()=>{studio.engine.state.performance={bars:1,loop:true,countIn:0,click:false,notes:[{at:0,length:4,note:60,velocity:.8}],lanes:{efGain:[{at:0,value:5}],preamp:[{at:0,value:10}]}};studio.engine.configure();studio.performanceUI.render();});
+ await page.locator('#performance-play').click();
+ await expect(page.locator('[data-value="efGain"]')).toHaveText('5.0×');
+ await expect(page.locator('[data-value="preamp"]')).toHaveText('10.0×');
+ expect(Number(await page.locator('[data-param="efGain"]').inputValue())).toBeCloseTo(Math.log(5/.1)/Math.log(10/.1),2);
+ await page.locator('#performance-stop').click();
+});
