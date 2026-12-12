@@ -7,7 +7,7 @@ import {setupTapeEditing} from './tape-edit.js';
 import {setupRecovery} from './recovery.js';
 import {setupPerformance} from './performance-ui.js';
 import {setupHistory} from './history.js';
-import {validatePatch as validateState} from './patch-state.js';
+import {validatePatch as validateState,controls as patchControls,families} from './patch-state.js';
 import {setupLibrary} from './library-ui.js';
 import {cleanName,uniqueName} from './library-bank.js';
 import {setupInterface} from './interface.js';
@@ -75,7 +75,7 @@ $('#preset').onchange=()=>{const value=$('#preset').value,patch=value.startsWith
 function writeMemories(next){const current=$('#preset').value;localStorage.setItem('2600-patches',JSON.stringify(next));userPresets=next;fillPresets();$('#preset').value=current;}
 $('#save-patch').onclick=safe(()=>{const requested=prompt('Name this patch:','My patch');if(!requested?.trim())return;const name=uniqueName('User · '+cleanName(requested),userPresets),next=Object.assign(Object.create(null),userPresets,{[name]:validatedPatch(engine.state)});writeMemories(next);$('#preset').value='user:'+name;describePreset();status('Patch saved in this browser.');});
 window.addEventListener('storage',e=>{if(e.key!=='2600-patches')return;try{const next=Object.create(null),current=$('#preset').value;for(const [name,p]of Object.entries(JSON.parse(e.newValue||'{}')))try{next[cleanName(name)]={...validatedPatch(p),...(p.library?{library:p.library}:{})};}catch{}userPresets=next;fillPresets();$('#preset').value=current;}catch{}});
-setupLibrary({studio:'arp-2600-studio',entries:arpLibrary,getSaved:()=>userPresets,writeSaved:writeMemories,capture:()=>validatedPatch(engine.state),validate:validatedPatch,routeName:id=>sourceNames[id]||destNames[id]||id,load:entry=>{const p=validatedPatch(entry.patch);if(!entry.user)Object.assign(p,{performance:structuredClone(engine.state.performance),sharedPerformance:structuredClone(engine.state.sharedPerformance),parts:structuredClone(engine.state.parts),partFocus:engine.state.partFocus,calibration:structuredClone(engine.state.calibration)});engine.panic();engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();$('#preset').value=entry.user?'user:'+entry.name:entry.name;$('#preset-note').textContent=entry.description+' '+entry.play;status('Loaded '+entry.name+'.');}});
+setupLibrary({studio:'arp-2600-studio',entries:arpLibrary,getSaved:()=>userPresets,writeSaved:writeMemories,capture:()=>validatedPatch(engine.state),validate:validatedPatch,routeName:id=>sourceNames[id]||destNames[id]||id,userLoadNote:'Loads the saved settings and patch cables.',load:entry=>{const p=validatedPatch(entry.patch);if(!entry.user)Object.assign(p,{performance:structuredClone(engine.state.performance),sharedPerformance:structuredClone(engine.state.sharedPerformance),parts:structuredClone(engine.state.parts),partFocus:engine.state.partFocus,calibration:structuredClone(engine.state.calibration)});engine.panic();engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();$('#preset').value=entry.user?'user:'+entry.name:entry.name;$('#preset-note').textContent=entry.description+' '+entry.play;status('Loaded '+entry.name+'.');}});
 $('#export-patch').onclick=()=>download(new Blob([JSON.stringify(engine.state,null,2)],{type:'application/json'}),'2600-patch.json');
 $('#import-patch').onchange=safe(async e=>{const file=e.target.files[0];if(!file)return;if(file.size>16000000)throw new Error('Patch file is too large.');const p=validatedPatch(JSON.parse(await file.text()));engine.panic();engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();$('#preset-note').textContent='Imported patch.';status('Patch imported.');e.target.value='';});fillPresets();
 
@@ -172,17 +172,17 @@ if(['localhost','127.0.0.1'].includes(location.hostname))window.studio={engine,t
 setupSessions({app:'arp-2600-studio',engine,tape,status,getPatch:()=>engine.state,validatePatch:validatedPatch,loadPatch:p=>{engine.panic();engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();$('#preset-note').textContent='Restored session.';}});
 
 const memory=document.createElement('section');memory.id='performance-memory';$('.tape-deck').before(memory);
-const performanceUI=setupPerformance({engine,root:memory,power,safe,status,syncControls,format:(value,c)=>fmt(value,c.unit)});
-const history=setupHistory({engine,load:p=>{engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();},status});
+const performanceUI=setupPerformance({engine,root:memory,power,safe,status,syncControls,format:(value,c)=>fmt(value,c.unit),controls:patchControls,families,midiStorageKey:'arp-2600-midi-mappings',midiDefaultTarget:'cutoff'});
+const history=setupHistory({engine,load:p=>{engine.load(p.params,p.routes,p);patchBay.cancel();syncControls();drawCables();renderRoutes();},status,mountSelector:'.preset-field',hint:'Controls, cables & performance loop'});
 if(window.studio)Object.assign(window.studio,{performanceUI,history});
 setupRecovery({app:'arp-2600-studio',engine,tape,getPatch:()=>engine.state,loadPatch:p=>{engine.load(p.params,p.routes,p);syncControls();drawCables();renderRoutes();},status});
 
 
 setupTapeEditing({tape});
 
-setupPerformanceEditor({engine,performanceUI,status});
+setupPerformanceEditor({engine,performanceUI,status,controls:patchControls});
 
-setupParts({engine,performanceUI,status,ids:['arp']});
+setupParts({engine,performanceUI,status,controls:patchControls,ids:['arp']});
 setupTransport({engine,tape,performanceUI,power,safe,status});
 
 setupCalibration({engine,tape,status,ids:['arp','tape']});
