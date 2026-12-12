@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "description": "Identical shared core modules synced between eric-rolph/tonto-studio and eric-rolph/arp-2600-studio (LF-normalized SHA-256).",
+  "studios": [
+    "eric-rolph/tonto-studio",
+    "eric-rolph/arp-2600-studio"
+  ],
+  "files": {
+    "public/calibration-fit.js": "2049461df896c89d7dd35b96aee87eb9a81b76991cf051bb9a9f4a665c8fccb8",
+    "public/calibration-ui.js": "a1c1a8e1c272e634a362041ab99bfaf2a2be42bfa9cb61367399343632d5b19d",
+    "public/calibration.js": "f7e3e31b9c982517f32901064896734b77783ff398d860e78a730de4cbdafcdc",
+    "public/hardware-ui.js": "a0ea6396b8a40f8f808193aa7f2f46806f977469b45d98649b4000fc341cc943",
+    "public/interface.js": "a210df9fe09bfdf72c165340e8eb1fb3e844315232347eb340fbf945bf7e2e59",
+    "public/library-bank.js": "504af56066059e300aa3fa075574d667597abec6e404eef537b4db5cd980a919",
+    "public/library.css": "ac97994ec90ae42d3ec53dc2d3fffaec400f7f0edc3ced04ac9b05b741680c45",
+    "public/midi-file.js": "2eb7e435381065f8ff31cb47f254f0dd73c2a7c8ab6bcdc3744d500796df7faa",
+    "public/midi-input.js": "fad2de8c313a62bf9111a18f942356cd71aa0c00b894ef4ef881108b87a81c8c",
+    "public/parts.js": "9d1eaaf8517ad818ff089f6b6dd92b4b266db269a22d5f0a6a500b2ab1cba4e3",
+    "public/patchbay.js": "443ccfd19066d2f292d163d45d2e4a8ef4c656c62f9b02b2f1df2c9cd32ebff2",
+    "public/performance-model.js": "9e5121a1379e094b68adc0409c91f3e91c4ef3f89d24335c862d610568fc6ef3",
+    "public/performance-runtime.js": "8c7831e85d5e1789a527f5d39eee247a429885e45774de3b9e57357d38bc0ba2",
+    "public/performance.css": "774a233c6121c401a29782dbfbc3cf9bfd5359ebe87cdb59937520c9d29216de",
+    "public/preset-preview-worker.js": "cafdbb60dafd4a8271a2ca280b13cfb97ff291b9d17258c3a685db31e45d748c",
+    "public/preset-preview.js": "c2cf95bdb2723e706b2db046841a2940fbc26fc7eb31e93670cee88b76300831",
+    "public/recovery.js": "0629efec087abe78fa67c325d81611b1690341bd613baf3af33327dd84dbf031",
+    "public/session.js": "9f29bfc085c9593fd67bc45121b9d3e96edfdbc7cb84e2804266254daf1955d2",
+    "public/studio-upgrade.css": "fa8615816ab67a1950f66aafe3d49f48c5dbb1b9395b993b2f87e9718701bdf1",
+    "public/tape-core.js": "836b5a2038dc86fcd9d79f7ba63ec0ae7e2ec108cdc35971ba6f9ace01e73caa",
+    "public/tape-edit.js": "5376648d080eed2a8e79851d3dc2cc1e8eb134b4dd9b7ae6beed0007ffc89257",
+    "public/tape-render-worker.js": "caecc9913cf28fdb432cba45b96436515a52fffc684ec4be176dc0fda050a6d8",
+    "public/tape.js": "07d8d41d361dddbbf4320d0c29279163bf001c5f1af61d37f946bc79875bfd62",
+    "public/transport-core.js": "c8fa144e1fa6ccfbd58a313c2f39e19e92b40d50e1f773468259abbe97f01e3a",
+    "public/wav.js": "8a6297a909a54e0bc47d2ce409eeba0ed680d06389e9a554434e5ee53c6359bf"
+  }
+}
