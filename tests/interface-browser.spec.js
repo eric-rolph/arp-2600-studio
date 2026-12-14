@@ -1,5 +1,9 @@
 import {test,expect} from '@playwright/test';
 
+test.beforeEach(async({page})=>{
+ await page.route('https://static.cloudflareinsights.com/beacon.min.js',r=>r.fulfill({status:200,contentType:'application/javascript',body:''}));
+});
+
 test('patch and tape imports open from the keyboard',async({page})=>{
  await page.goto('/');
  for(const id of ['import-patch','import-audio']){
