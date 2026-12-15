@@ -2,6 +2,10 @@ const $ = selector => document.querySelector(selector);
 
 // The same paths are used for the compact and full-width control surfaces.
 const glyphs = {
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  close:'M6 6l12 12M6 18 18 6',
+  mic:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6',
+  midi:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M6 12h.2M8 8h.2M12 6.5h.2M16 8h.2M18 12h.2M12 22v-3',
   synth:'M4 3v8m0 4v6M2 11h4v4H2zM12 3v3m0 4v11M10 6h4v4h-4zM20 3v11m0 4v3m-2-7h4v4h-4z',
   sequence:'M2 18h5v-3H2zM9 12h6V9H9zM17 6h5V3h-5zM17 18h5v-3h-5z',
   piano:'M3 4h18v16H3zM9 14v6m6-6v6M7 4v10h3V4m4 0v10h3V4',
@@ -59,8 +63,20 @@ export function setupConsole({engine,tape,controls,defaults,syncControls}) {
     fold.setAttribute('aria-expanded',String(visible));
     keys.setAttribute('aria-pressed',String(visible));
   }
-  fold.onclick=keys.onclick=()=>showKeyboard($('#keyboard-deck').hidden);
-  showKeyboard(innerHeight>580);
+  const shortScreen=matchMedia('(max-height:580px)');
+  const keyboardPreference=()=> {
+    try { return localStorage.getItem('2600-keyboard')!=='hidden'; }
+    catch { return true; }
+  };
+  fold.onclick=keys.onclick=()=>{
+    showKeyboard($('#keyboard-deck').hidden);
+    if (!shortScreen.matches) {
+      try { localStorage.setItem('2600-keyboard',$('#keyboard-deck').hidden?'hidden':'visible'); } catch {}
+    }
+  };
+  function fitKeyboard(){showKeyboard(!shortScreen.matches && keyboardPreference());}
+  shortScreen.addEventListener('change',fitKeyboard);
+  fitKeyboard();
   new ResizeObserver(()=>{
     document.documentElement.style.setProperty('--deck-height',deck.offsetHeight+'px');
   }).observe(deck);
@@ -88,7 +104,7 @@ function setupExactValues(engine, controls, defaults, syncControls) {
   function open(key) {
     target=key;
     const c=controls.get(key), range=$('[data-param="'+key+'"]');
-    const name=range.closest('.module').getAttribute('aria-label');
+    const name=range?.closest('.module')?.getAttribute('aria-label')||'Keyboard';
     const scale=c.unit?1:100;
     $('#parameter-title').textContent=name+' · '+c.label;
     $('#parameter-unit').textContent=({st:'semitones',ct:'cents',s:'seconds',x:'×',pan:'−1 left, +1 right'})[c.unit]||c.unit||'%';
@@ -99,7 +115,7 @@ function setupExactValues(engine, controls, defaults, syncControls) {
     dialog.showModal();
     field.select();
   }
-  for(const button of document.querySelectorAll('.fader [data-value]')) {
+  for(const button of document.querySelectorAll('.fader [data-value],#vibrato-speed')) {
     button.onclick=()=>open(button.dataset.value);
   }
   $('#parameter-cancel').onclick=()=>dialog.close();
@@ -137,6 +153,24 @@ export function setupMonitor(engine) {
   function draw(data) {
     const w=trace.width,h=trace.height;
     pen.clearRect(0,0,w,h);
+    if (spectrum) {
+      if(!data)return;
+      // Use logarithmic spacing and keep the loudest bin in each band.
+      engine.analyser.getFloatFrequencyData(bins);
+      const hzPerBin=engine.ctx.sampleRate/engine.analyser.fftSize;
+      const nyquist=Math.min(engine.ctx.sampleRate/2,20000);
+      const steps=40;
+      pen.fillStyle='#73dfc9';
+      for(let i=0;i<steps;i++){
+        const lo=Math.max(1,Math.floor(30*(nyquist/30)**(i/steps)/hzPerBin));
+        const hi=Math.floor(30*(nyquist/30)**((i+1)/steps)/hzPerBin);
+        let level=bins[lo];
+        for(let j=lo+1;j<hi;j++)level=Math.max(level,bins[j]);
+        const height=Math.min(1,Math.max(0,1+level/90))*h;
+        pen.fillRect(i*w/steps,h-height,w/steps-2,height);
+      }
+      return;
+    }
     pen.beginPath();
     pen.lineWidth=2.5;
     pen.strokeStyle=data?'#89efce':'#649e90';
@@ -145,6 +179,17 @@ export function setupMonitor(engine) {
       pen.lineTo(x,h*(.5-.46*sample));
     }
     pen.stroke();
+  }
+  const bins=new Float32Array(buffer.length/2);
+  let spectrum=false;
+  for (const mode of document.querySelectorAll('[data-monitor]')) {
+    mode.onclick=()=>{
+      spectrum=mode.dataset.monitor==='spectrum';
+      for(const item of document.querySelectorAll('[data-monitor]'))item.setAttribute('aria-pressed',String(item===mode));
+      $('#spectrum-scale').hidden=!spectrum;
+      trace.setAttribute('aria-label',spectrum?'Output spectrum in logarithmic bands':'Monitor waveform');
+      draw();
+    };
   }
   draw();
   return (now,running,data)=>{

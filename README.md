@@ -13,23 +13,25 @@ A browser instrument inspired by the ARP 2600, with 64 starting sounds, patch ca
 
 ## Studio workflow
 
-- **Synth** keeps the keyboard within reach as you scroll. Select a fader value to enter an exact setting in the displayed unit. Double-click the slider to reset it. Use **Cables** to dim the lines while editing. **Show signal path** opens a keyboard-accessible routing list.
-- **Library** lets you search, audition, save and organize sounds. Switching factory sounds keeps the master level, tempo, calibration and clips, including the pass just captured. Saved patches and sessions restore their own settings.
-- **Sequencer** records notes and automation, with a metronome, count-in, overdub, adjustable grids, MIDI clock and clip chains. **Clip editor** provides note and automation editing and MIDI import/export.
+Press **/** or use the magnifying glass to find a module, jack, fader or workspace by name. Use the arrow keys to select a result and Enter to jump to it. Press **?** for the studio guide.
+
+- **Synth** keeps the keyboard within reach as you scroll. Select a fader value to enter an exact setting in the displayed unit. Double-click the slider to reset it. Use **Cables** to dim the lines while editing. **Signal path** shows how each input is wired. Select a connection to focus its jack. The printed pulse diagrams follow width, and the envelope plots illustrate the current settings with a half-second hold.
+- **Library** lets you search, audition, save and organize sounds. Switching factory sounds keeps the master level, tempo, calibration and clips, including the pass just captured. Saved patches and sessions restore their own settings. The **Edited** indicator tracks changes to the sound and routing. **Save** adds a named copy with optional notes in this browser, preserving earlier patches with the same name.
+- **Sequencer** records notes and automation, with a metronome, count-in, overdub, adjustable grids, MIDI clock and clip chains. **Clip editor** has a shared beat ruler for notes and automation, a live playhead, transpose buttons and MIDI import/export. Use **Draw** to add notes with a tap. **Show first note** locates phrases outside the current view.
 - **Tape** records the instrument and preamplified microphone separately. On desktop the keyboard deck also has record, stop and play controls. Trim the waveform with the orange handles or enter source times under **Trim, fades & name**. Arrow keys move the selected handle by 1 ms, Shift and arrows by 10 ms, and Page Up or Down by 100 ms. The moving line estimates source position without individual wow and flutter cycles. Mix export applies edits. Stem exports retain the full source.
 - **Session** saves a portable backup and manages local recovery. **Devices** selects the MIDI input, channel, microphone and monitor output, and opens the calibration tools. See the [workflow and validation guide](docs/studio-completion.md).
-- The L/R meters show the two monitor channels after the master and limiter. Click the dBFS reading to reset peak hold. The reading is sampled from the browser analysers. It does not measure intersample peaks, loudness or the exported master.
+- Switch **Output** between the live waveform and a logarithmic frequency spectrum. The L/R meters show the two monitor channels after the master and limiter. Click the dBFS reading to reset peak hold. The reading is sampled from the browser analysers. It does not measure intersample peaks, loudness or the exported master.
 
 ## Play
 
 1. Open the site in current Chrome or Edge and press **Power on**.
 2. Play the four-octave keyboard with touch/mouse or computer keys `A W S E D F T G Y H U J K`. `Z/X` shift octaves. MIDI supports note on/off, velocity, ±2-semitone pitch bend, modulation, sustain, and CC 7/71/72/73/74.
 3. Select **Droid · voice + circuit**, put on headphones, and enable **Microphone**. Speak and play together. Vocal dynamics control the filter and VCA; the voice is multiplied by VCO 2's sine wave in the ring modulator.
-4. Click a jack to draw out a cable that follows the pointer. Green rings mark compatible jacks. Click a target to connect, or drag between the jacks and release. You can start at either end. Click a connected input to remove its cable and restore the internal connection. Escape cancels a loose cable. You can also use Tab and Enter or Space, or the routing form under **Show signal path**. An output can feed several inputs. Each input accepts one cable.
+4. Click a jack to draw out a cable that follows the pointer. Green rings mark compatible jacks. Click a target to connect, or drag between the jacks and release. You can start at either end. Click a connected input to remove its cable and restore the internal connection. Escape cancels a loose cable. You can also use Tab and Enter or Space, or the routing form under **Signal path**. An output can feed several inputs. Each input accepts one cable.
 5. **Record** preserves stereo synth and a separate mono preamplified voice stem. **Stop** keeps the take. Existing takes can play while recording another pass; the previous take is not destructively baked into the new recording.
 6. Tape speed links pitch and duration. Levels, speed, saturation, wow and flutter update during playback without restarting it. Reverse and start-offset changes restart transport. Each layer has an independent speed, offset, reverse and mute. Export a stereo WAV mix or original stems before closing the page.
 
-The keyboard starts monophonic with last-note priority. **DUO** splits lower/upper held notes across oscillator pitches while retaining shared envelopes. **Gate** is a manual envelope trigger. Touch allows multiple fingers. Phones show two octaves with octave switching. **Keys** toggles the keyboard. **Panic** stops playback and silences the synth, including drones. Play a note, adjust the synth or restart playback to resume. Tape recording and the microphone input stay independent. Turning audio off finishes the take and disconnects the microphone.
+The keyboard starts monophonic with last-note priority. **DUO** splits lower/upper held notes across oscillator pitches while retaining shared envelopes. **Gate** is a manual envelope trigger. Touch allows multiple fingers. Phones show two octaves with octave switching. **Keys** toggles the keyboard. The studio remembers this choice and folds the keyboard on short screens. Select the Hz value beside Vibrato to set its rate. **Panic** stops playback and silences the synth, including drones. Play a note, adjust the synth or restart playback to resume. Tape recording and the microphone input stay independent. Turning audio off finishes the take and disconnects the microphone.
 
 Audio processing and recordings stay in the browser. No microphone audio is sent to Cloudflare or GitHub. The Worker serves static application files. A session holds eight takes of up to three minutes each. Automatic recovery uses local browser storage, which can be cleared or run out of space. **Save session** downloads the patch, tape settings and all takes as exact 32-bit float audio in a `.synthsession` file. **Open session** restores it in this studio. Save a portable backup before clearing site data or switching devices. Patches can also be stored in localStorage or exported as JSON; patch files alone do not contain recordings.
 
@@ -39,7 +41,11 @@ Patch memory contains 64 starting sounds, grouped by type. These include plucked
 
 ## Patch library
 
-64 entries: the existing 21 patches and 43 new patches for bass, leads, keys, percussion, pads, textures, microphone processing and modulation. Open **Browse library** to search, filter, preview, favorite, annotate and organize memories. Bank import/export transfers whole collections; 2600 banks also open in TONTO. See the [library guide and full catalog](docs/patch-library.md).
+64 entries: the existing 21 patches and 43 new patches for bass, leads, keys, percussion, pads, textures, microphone processing and modulation. Open **Library** to search, filter, preview, favorite, annotate and organize memories. Bank import/export transfers whole collections; 2600 banks also open in TONTO. See the [library guide and full catalog](docs/patch-library.md).
+
+## Interface assets
+
+The app serves the Latin subsets of IBM Plex Sans, IBM Plex Mono and Barlow Semi Condensed from [public/fonts](public/fonts). Each font includes its SIL Open Font License. The controls, patch cables and displays use local CSS, SVG and Canvas.
 
 ## Synthesis architecture
 

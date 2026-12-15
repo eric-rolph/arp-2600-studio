@@ -1,3 +1,6 @@
+import {setupDeckUI} from './deck-ui.js';
+import {setupSequencerUI} from './sequencer-ui.js';
+import {setupMemoryUI} from './memory-ui.js';
 import {setupConsole,setupMonitor} from './console.js';
 import {createTakeWaveform,updatePlayheads} from './waveform.js';
 import {setupHardware} from './hardware-ui.js';
@@ -11,7 +14,8 @@ import {setupPerformance} from './performance-ui.js';
 import {setupHistory} from './history.js';
 import {validatePatch as validateState,controls as patchControls,families} from './patch-state.js';
 import {setupLibrary} from './library-ui.js';
-import {cleanName,uniqueName} from './library-bank.js';
+import {cleanName} from './library-bank.js';
+import {setupPanel,setupPatchSave} from './panel.js';
 import {setupInterface} from './interface.js';
 import {setupSessions} from './session.js';
 import {Engine} from './engine.js';
@@ -28,7 +32,7 @@ function safe(fn){return async(...args)=>{try{await fn(...args);}catch(e){status
 function fmt(v,unit){if(unit==='Hz')return v>=1000?+(v/1000).toFixed(2)+'k':+(v.toFixed(v<30?2:0))+'Hz';if(unit==='s')return v<1?Math.round(v*1000)+'ms':v.toFixed(1)+'s';if(unit==='st'||unit==='ct')return (v>0?'+':'')+Number(v.toFixed(1))+(unit==='ct'?'¢':'');if(unit==='V')return v.toFixed(1)+'V';if(unit==='pan')return Math.abs(v)<.005?'C':Math.round(Math.abs(v)*100)+(v<0?'L':'R');if(unit==='x'||unit==='×')return v.toFixed(1)+'×';return Math.round(v*100)+'%';}
 function fader(key,label,min=0,max=1,unit='',log=false){
   controls.set(key,{min,max,unit,log,label});const value=defaults[key];const position=log?Math.log(value/min)/Math.log(max/min):value;
-  return `<div class="fader"><span>${label}</span><div class="slot"><input type="range" title="Double-click to reset" data-param="${key}" aria-label="${key}: ${label}" min="${log?0:min}" max="${log?1:max}" step="${log?.001:(max-min)/1000}" value="${position}"></div><button type="button" aria-label="Set ${key}: ${label}" data-value="${key}" title="Enter exact value">${fmt(value,unit)}</button></div>`;
+  return `<div class="fader"><span>${label}</span><div class="slot"><input type="range" title="Double-click to reset" data-param="${key}" aria-label="${key}: ${label}" min="${log?0:min}" max="${log?1:max}" step="${log?.001:(max-min)/1000}" value="${position}"></div><button type="button" data-value="${key}" title="Enter exact value">${fmt(value,unit)}</button></div>`;
 }
 function jack(id,type,label){return `<div class="jack-wrap"><button class="jack ${type}" data-jack="${id}" data-type="${type}" aria-label="${type==='output'?'Output':'Input'}: ${(type==='output'?sourceNames:destNames)[id]}" title="${(type==='output'?sourceNames:destNames)[id]}${type==='input'?' · normal: '+sourceNames[normal[id]]:''}"></button><span class="jack-label">${label||id}</span>${type==='input'?`<span class="normal-label">${normal[id].replace('keyboard','KYBD').replace('preamp','PRE').replace('filter','VCF')}</span>`:''}</div>`;}
 const jacks=(arr,type)=>`<div class="jacks">${arr.map(([id,label])=>jack(id,type,label)).join('')}</div>`;
@@ -39,7 +43,7 @@ $('#modules').innerHTML=
  [1,2,3].map(osc).join('')+
  module('Voltage controlled filter','VCF',6,'24 dB/OCT · RESONANT LOW PASS',row(fader('cutoff','Cutoff',20,18000,'Hz',true),fader('resonance','Reson.',0,.98),fader('filterEnv','Env',-4,6,'V'),fader('filterFM','FM',0,3,'V'),fader('filterKey','Track',0,1),fader('drive','Drive',0,1))+`<div class="faders small">${fader('v1level','VCO 1')}${fader('v2level','VCO 2')}${fader('v3level','VCO 3')}${fader('noiseLevel','Noise')}${fader('ringLevel','Ring')}${fader('micLevel','Preamp')}</div>`+jacks([['filter1','1'],['filter2','2'],['filter3','3'],['filterNoise','NOISE'],['filterRing','RING'],['filterMic','MIC']],'input')+'<div class="mixed-jacks">'+jacks([['filterPitch','KYBD'],['filterEnv','ENV'],['filterFM','FM']],'input')+jacks([['vcf','VCF OUT']],'output')+'</div>')+
  module('Amplifier','VCA',3,'ENVELOPE / INITIAL GAIN',row(fader('vcaInitial','Initial'),fader('vcaAdsr','ADSR'),fader('vcaAr','AR'))+`<div class="faders small">${fader('vcaRing','Ring mix')}</div>`+jacks([['vcaAudio','AUDIO'],['vcaRing','RING']],'input')+'<div class="mixed-jacks">'+jacks([['vcaCV','ENV'],['vcaAR','AR']],'input')+jacks([['vca','OUT']],'output')+'</div>')+
- module('Output','OUT',3,'SPRING REVERB / STEREO',`<canvas id="monitor" width="400" height="210" aria-label="Monitor waveform"></canvas><div class="faders small">${fader('reverb','Spring')}${fader('reverbTime','Decay')}${fader('pan','Pan',-1,1,'pan')}${fader('master','Level')}</div><div class="monitor-label">LIMITER <span>−3 dB</span></div><span id="sample-rate">AUDIO ENGINE OFF</span>`)+
+ module('Output','OUT',3,'SPRING REVERB / STEREO',`<div id="monitor-mode" role="group" aria-label="Output monitor"><button data-monitor="wave" aria-pressed="true">Scope</button><button data-monitor="spectrum" aria-pressed="false">Spectrum</button></div><canvas id="monitor" width="400" height="210" aria-label="Monitor waveform"></canvas><div id="spectrum-scale" hidden><span>30</span><span>1k</span><span>20k Hz</span></div><div class="faders small">${fader('reverb','Spring')}${fader('reverbTime','Decay')}${fader('pan','Pan',-1,1,'pan')}${fader('master','Level')}</div><div class="monitor-label">LIMITER <span>−3 dB</span></div><span id="sample-rate">AUDIO ENGINE OFF</span>`)+
  module('External input','PRE',4,'MIC PREAMP / FOLLOWER',
    row(fader('preamp','Mic gain',.1,30,'x',true),fader('efGain','EF gain',.1,10,'x',true),fader('efAttack','Attack',.001,.2,'s',true),fader('efRelease','Release',.01,2,'s',true))+
    '<div class="module-meter"><span id="ef-meter"></span></div><div class="mixed-jacks">'+
@@ -50,13 +54,24 @@ $('#modules').innerHTML=
  module('Sample & hold','S/H',4,'INTERNAL CLOCK / SWITCH',`<div class="faders small">${fader('clock','Clock',.2,30,'Hz',true)}${fader('shLevel','Level',0,4,'V')}</div>`+jacks([['sh','S/H'],['clock','CLOCK'],['switch','SWITCH']],'output')+jacks([['shInput','SIGNAL'],['shClock','CLOCK'],['switchA','A'],['switchB','B']],'input'))+
  module('Voltage processor','VP',4,'ATTENUATE / INVERT / LAG',`<div class="faders small">${fader('procA','A',-1,1,'x')}${fader('procB','B',-1,1,'x')}${fader('offset','Offset',-5,5,'V')}${fader('lag','Lag',.001,2,'s',true)}</div>`+jacks([['processor','SUM'],['lag','LAG']],'output')+jacks([['procA','A'],['procB','B'],['lagInput','LAG IN']],'input'));
 controls.set('v2pwm',{min:0,max:1});
+controls.set('vibratoRate',{min:.1,max:20,unit:'Hz',label:'Vibrato rate'});
+function displayValue(el,out,value,cfg){
+  const display=fmt(value,cfg.unit);
+  out.textContent=display;
+  const name=el.closest('.module').getAttribute('aria-label')+' '+cfg.label;
+  out.setAttribute('aria-label','Set '+name+' '+display);
+  el.setAttribute('aria-valuetext',display);
+}
 function syncControls(){
-  for(const el of $$('[data-param]')){const key=el.dataset.param,v=engine.params[key],cfg=controls.get(key);el.value=cfg?.log?Math.log(v/cfg.min)/Math.log(cfg.max/cfg.min):v;const out=$(`[data-value="${key}"]`);if(out){out.textContent=fmt(v,cfg.unit);el.setAttribute('aria-valuetext',out.textContent);}}
+  for(const el of $$('[data-param]')){const key=el.dataset.param,v=engine.params[key],cfg=controls.get(key);el.value=cfg?.log?Math.log(v/cfg.min)/Math.log(cfg.max/cfg.min):v;const out=$(`[data-value="${key}"]`);if(out){displayValue(el,out,v,cfg);}}
   for(const el of $$('[data-toggle]'))el.checked=engine.params[el.dataset.toggle]>.5;
+  const rate=$('#vibrato-speed');
+  rate.textContent=fmt(engine.params.vibratoRate,'Hz');
+  rate.setAttribute('aria-label','Set vibrato rate '+rate.textContent);
   $('#duo').checked=engine.params.duo>.5;$('#glide').value=engine.params.glide;$('#vibrato').value=engine.params.vibrato;$('#octave').textContent='OCT '+(engine.params.octave>0?'+':'')+engine.params.octave;
 }
 for(const el of $$('[data-param]')){
-  el.addEventListener('input',()=>{const key=el.dataset.param,cfg=controls.get(key),raw=Number(el.value),v=cfg.log?cfg.min*(cfg.max/cfg.min)**raw:raw;engine.set(key,v);const out=$(`[data-value="${key}"]`);if(out){out.textContent=fmt(v,cfg.unit);el.setAttribute('aria-valuetext',out.textContent);}});
+  el.addEventListener('input',()=>{const key=el.dataset.param,cfg=controls.get(key),raw=Number(el.value),v=cfg.log?cfg.min*(cfg.max/cfg.min)**raw:raw;engine.set(key,v);const out=$(`[data-value="${key}"]`);if(out){displayValue(el,out,v,cfg);}});
   el.addEventListener('dblclick',()=>{engine.set(el.dataset.param,defaults[el.dataset.param]);syncControls();});
 }
 for(const el of $$('[data-toggle]'))el.onchange=()=>engine.set(el.dataset.toggle,el.checked?1:0);
@@ -131,7 +146,16 @@ $('#preset').onchange=()=>{
   if(patch)recallPatch(patch,value,'Loaded '+$('#preset').selectedOptions[0].textContent+'.');
 };
 function writeMemories(next){const current=$('#preset').value;localStorage.setItem('2600-patches',JSON.stringify(next));userPresets=next;fillPresets();$('#preset').value=current;updatePresetIndex();if(!$('#preset').value)$('#preset-note').textContent='Current patch';}
-$('#save-patch').onclick=safe(()=>{const requested=prompt('Name this patch:','My patch');if(!requested?.trim())return;const name=uniqueName('User · '+cleanName(requested),userPresets),next=Object.assign(Object.create(null),userPresets,{[name]:validatedPatch(engine.state)});writeMemories(next);$('#preset').value='user:'+name;describePreset();status('Patch saved in this browser.');});
+setupPatchSave({
+  getSaved:()=>userPresets,
+  save(name,library){
+    const patch={...validatedPatch(engine.state),library};
+    writeMemories(Object.assign(Object.create(null),userPresets,{[name]:patch}));
+    $('#preset').value='user:'+name;
+    describePreset();
+    status('Patch saved in this browser.');
+  }
+});
 window.addEventListener('storage',e=>{if(e.key!=='2600-patches')return;try{const next=Object.create(null),current=$('#preset').value;for(const [name,p]of Object.entries(JSON.parse(e.newValue||'{}')))try{next[cleanName(name)]={...validatedPatch(p),...(p.library?{library:p.library}:{})};}catch{}userPresets=next;fillPresets();$('#preset').value=current;updatePresetIndex();if(!$('#preset').value)$('#preset-note').textContent='Current patch';}catch{}});
 setupLibrary({
   studio:'arp-2600-studio',entries:arpLibrary,getSaved:()=>userPresets,writeSaved:writeMemories,
@@ -140,6 +164,7 @@ setupLibrary({
   userLoadNote:'Loads the saved sound, level, tempo, clips and patch cables.',
   load:entry=>recallPatch(entry.patch,entry.user?'user:'+entry.name:entry.name,'Loaded '+entry.name+'.')
 });
+setupMemoryUI({entries:arpLibrary,getSaved:()=>userPresets});
 $('#export-patch').onclick=()=>download(new Blob([JSON.stringify(engine.state,null,2)],{type:'application/json'}),'2600-patch.json');
 $('#import-patch').onchange=safe(async e=>{
   const file=e.target.files[0];
@@ -157,7 +182,7 @@ $('#patch-mic').onclick=()=>{patchBay.begin($('[data-jack="preamp"][data-type="o
 $('#connect-route').onclick=()=>doPatch($('#route-dest').value,$('#route-source').value);
 $('#clear-patch').onclick=()=>{engine.routes={};engine.configure();patchBay.cancel();drawCables();renderRoutes();status('All patch cables removed. Internal connections restored.');};
 
-$('#show-normals').onclick=()=>{const open=$('#routing').hidden;$('#routing').hidden=!open;$('#show-normals').setAttribute('aria-pressed',String(open));};
+$('#show-normals').onclick=()=>{const open=$('#routing').hidden;$('#routing').hidden=!open;$('#show-normals').setAttribute('aria-pressed',String(open));$('#show-normals').setAttribute('aria-expanded',String(open));};
 function renderRoutes(){
   const count=Object.keys(engine.routes).length;
   $('#cable-count').textContent=count;
@@ -197,6 +222,7 @@ engine.addEventListener('control',syncControls);engine.addEventListener('notes',
 function syncMicrophone(){
   const live=!!engine.micStream, pending=!!engine.micPending;
   $('#mic-state').textContent=live?'●':pending?'…':'○';
+  $('#mic').setAttribute('aria-busy',String(pending));
   $('#mic').title=pending?'Cancel microphone request':'Toggle microphone';
   $('#mic').setAttribute('aria-pressed',String(live));
   $('#mic').classList.toggle('active',live);
@@ -290,21 +316,25 @@ function renderTakes(){
     for(const [key,label]of [['muted','Mute'],['reverse','Reverse']]){const button=document.createElement('button');button.textContent=label;button.classList.toggle('active',take[key]);button.setAttribute('aria-pressed',String(take[key]));button.onclick=()=>{take[key]=!take[key];tapeChange();button.classList.toggle('active',take[key]);button.setAttribute('aria-pressed',String(take[key]));};ctrl.append(button);}const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Delete '+take.name);del.onclick=()=>{if(!confirm(`Remove ${take.name}? Export it first if you want to keep it.`))return;tape.stop();tape.takes=tape.takes.filter(t=>t!==take);tape.changed();};ctrl.append(del);card.append(title,canvas,ctrl);root.append(card);}
 }
 const monitor=setupMonitor(engine);
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const scope=$('#scope'),ctx=scope.getContext('2d'),scopeData=new Float32Array(2048),micData=new Float32Array(2048),reels=$('#reels'),rc=reels.getContext('2d');let lastFrame=0,idleFrame=false;
+const scopeData=new Float32Array(2048),micData=new Float32Array(2048);
+let lastFrame=0,idleFrame=false;
 function animate(now){requestAnimationFrame(animate);if(now-lastFrame<33)return;
   const activity=engine.ctx?.state==='running'||tape.recording||tape.playing;
   if(lastFrame&&!activity&&idleFrame)return;
   idleFrame=!activity;
-  lastFrame=now;if(tape.playing)updatePlayheads(tape);const w=scope.width,h=scope.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#63784b25';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<w;x+=26){ctx.moveTo(x,0);ctx.lineTo(x,h);}for(let y=0;y<h;y+=20){ctx.moveTo(0,y);ctx.lineTo(w,y);}ctx.stroke();
-  const running=engine.ctx?.state==='running';if(running&&engine.analyser){engine.analyser.getFloatTimeDomainData(scopeData);engine.micAnalyser.getFloatTimeDomainData(micData);for(const [data,color]of [[scopeData,'#ec9b59'],[micData,'#a5cbb3']]){ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();for(let x=0;x<w;x++){const y=h/2-data[Math.floor(x*data.length/w)]*h*.42;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}}
+  lastFrame=now;if(tape.playing)updatePlayheads(tape);
+  const running=engine.ctx?.state==='running';
+  if(running&&engine.analyser){
+    engine.analyser.getFloatTimeDomainData(scopeData);
+    engine.micAnalyser.getFloatTimeDomainData(micData);
+  }
   const peak=monitor(now,running,scopeData);
   $('#out-meter').value=running?Math.min(1,peak||0):0;$('#mic-meter').value=running?Math.min(1,micData.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0)):0;$('#ef-meter').style.width=(running?Math.min(100,lastMeter.ef*10):0)+'%';
   const elapsed=tape.recording?engine.ctx.currentTime-tape.recordStart:tape.playing?Math.max(0,engine.ctx.currentTime-tape.playStart):0;const stamp=time(elapsed);
   if($('#tape-time').textContent!==stamp)$('#quick-time').textContent=$('#tape-time').textContent=stamp;
-  rc.clearRect(0,0,300,112);const angle=!reduceMotion.matches&&(tape.playing||tape.recording)?now*.0015*tape.speed*(tape.reverse?-1:1):0;for(const x of [79,221]){rc.save();rc.translate(x,56);rc.rotate(angle);rc.strokeStyle='#747a81';rc.lineWidth=1;rc.fillStyle='#16181a';rc.beginPath();rc.arc(0,0,46,0,Math.PI*2);rc.fill();rc.stroke();rc.beginPath();rc.arc(0,0,34,0,Math.PI*2);rc.stroke();for(let i=0;i<3;i++){rc.rotate(Math.PI*2/3);rc.fillStyle='#6e747b';rc.beginPath();rc.roundRect(-8,-37,16,28,6);rc.fill();}rc.fillStyle='#ffab60';rc.beginPath();rc.arc(0,0,5,0,Math.PI*2);rc.fill();rc.restore();}rc.strokeStyle='#e18b43';rc.beginPath();rc.moveTo(80,102);rc.lineTo(220,102);rc.stroke();}
+  drawDeck(now,running,scopeData,micData);
+}
 requestAnimationFrame(animate);
-for(const id of ['help','about'])$('#'+id).onclick=()=>$('#guide').showModal();$('.close-dialog').onclick=()=>$('#guide').close();$('#guide').onclick=e=>{if(e.target===$('#guide')){const r=$('#guide').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#guide').close();}};
 syncControls();renderRoutes();describePreset();
 // Diagnostic handle is enabled only on local development origins.
 if(['localhost','127.0.0.1'].includes(location.hostname))window.studio={engine,tape,defaults,controls};
@@ -375,7 +405,18 @@ $('#arrange').append($('#studio-transport'),$('#instrument-parts'),$('#performan
 $('#devices').append($('#hardware-panel'),$('#calibration-panel'));
 $('#session').append($('.session-controls'),$('.recovery-controls'));
 setupConsole({engine,tape,controls,defaults,syncControls});
+setupSequencerUI({engine,performanceUI,status,controls:patchControls});
 setupInterface();
+const drawDeck=setupDeckUI({engine,tape});
+setupPanel({engine,presets,defaults,getSaved:()=>userPresets,sourceNames,destNames,normal});
 
 engine.addEventListener('micstate',syncMicrophone);
 syncMicrophone();
+
+// Avoid sending local test and rehearsal activity to production analytics.
+if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  const beacon=document.createElement('script');
+  beacon.src='https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.dataset.cfBeacon=JSON.stringify({token:'4d220b5bd7ac4258bfbee4fd71c42f8e'});
+  document.head.append(beacon);
+}

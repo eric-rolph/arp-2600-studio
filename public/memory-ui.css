@@ -1,0 +1,253 @@
+/* ARP patch memory — the shared bank's styles also ship with other instruments. */
+#patch-library {
+  --memory-line: #414b57;
+  --memory-muted: #b1bdc9;
+  --memory-mint: #73dfc9;
+  --memory-screen: #10151c;
+  --memory-panel: #202731;
+  width: min(1090px, 96vw);
+  max-height: 94dvh;
+  padding: 20px 24px;
+  background: #181f28;
+  border: 1px solid #505c69;
+  border-radius: 8px;
+  color: #f3efe5;
+  font: 14px/1.45 var(--sans);
+  box-shadow: 0 18px 65px #0009;
+  scrollbar-color: #586573 #151b23;
+  overscroll-behavior: contain;
+}
+#patch-library::backdrop {background: #05080cce; backdrop-filter: blur(4px)}
+#patch-library :is(label, p, li, .library-bank span) {
+  color: var(--memory-muted);
+  font: 13px/1.45 var(--sans);
+  margin: 0;
+}
+#patch-library p:empty {display: none}
+#patch-library label {min-width: 0; font-size: 12px; font-weight: 600}
+#patch-library button, #patch-library :is(input, select, textarea) {
+  background: #28323e;
+  color: #f3efe5;
+  border: 1px solid #515e6c;
+  border-radius: 5px;
+  min-height: 38px;
+  font: 600 13px/1.3 var(--sans);
+  padding: 8px 12px;
+  margin: 0;
+}
+#patch-library :is(input, select, textarea) {
+  background: var(--memory-screen);
+  font-weight: 400;
+  padding: 7px 9px;
+}
+#patch-library :is(button, input, select, textarea):hover:not(:disabled) {border-color: #93a4b5}
+#patch-library input::placeholder {color: #96a3af}
+#patch-library :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--memory-mint);
+  outline-offset: 2px;
+}
+#patch-library button:hover:not(:disabled) {background: #344050}
+#patch-library :is(.primary, #library-save-submit) {
+  background: var(--orange);
+  border-color: #ffaf68;
+  color: #1b1714;
+}
+#patch-library :is(.primary, #library-save-submit):hover {background: #ffb16d}
+#patch-library .library-header {margin: 0 0 14px}
+#patch-library .library-header h2 {
+  font: 700 26px/1.2 var(--display, var(--sans));
+  letter-spacing: -.4px;
+  margin: 0;
+}
+#patch-library #library-count {font: 12px/1.4 var(--mono); color: var(--memory-mint); margin: 3px 0 0}
+#patch-library .memory-keys {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 6px;
+  font-size: 12px;
+  color: var(--memory-muted);
+}
+#patch-library kbd {
+  padding: 2px 5px;
+  background: var(--memory-screen);
+  border: 1px solid var(--memory-line);
+  border-radius: 4px;
+  font: 12px var(--mono);
+  color: #f3efe5;
+  margin-right: 2px;
+}
+#patch-library .library-filters {
+  grid-template-columns: minmax(170px, 2fr) repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#patch-library .library-filters.memory-single {grid-template-columns: 2fr repeat(3, minmax(0, 1fr)) auto}
+#patch-library .library-body {grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 16px}
+#patch-library .library-body > div {
+  background: var(--memory-screen);
+  border: 1px solid var(--memory-line);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 574px;
+}
+#patch-library #library-results {
+  padding: 0;
+  flex: 1 1 0;
+  min-height: clamp(280px, 94dvh - 375px, 510px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+#patch-library.memory-empty {margin-top: max(3dvh, (100dvh - 884px)/2)}
+#patch-library.memory-empty .library-body > div,
+#patch-library.memory-empty .library-actions,
+#patch-library.memory-empty .library-footnote {display: none}
+#patch-library.memory-empty .library-detail {grid-column: 1 / -1}
+#patch-library.memory-empty #library-description {margin-top: 8px}
+#patch-library .library-result {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-content: center;
+  padding: 9px 12px;
+  border: none;
+  border-bottom: 1px solid #2b343e;
+  border-radius: 0;
+  background: transparent !important;
+  margin: 0 !important;
+}
+#patch-library .library-result::before {
+  content: attr(data-slot);
+  color: #8d9cab;
+  font: 12px var(--mono);
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+#patch-library .library-result strong {font: 600 14px/1.4 var(--sans)}
+#patch-library .library-result span {font: 12px/1.4 var(--sans); color: var(--memory-muted); margin-top: 2px}
+#patch-library .library-result:hover {background: #222b36 !important}
+#patch-library .library-result[aria-pressed=true] {
+  background: #3b2d24 !important;
+  box-shadow: inset 3px 0 var(--orange);
+  border-color: #664632 !important;
+}
+#patch-library .library-result[aria-pressed=true] strong,
+#patch-library .library-result[aria-pressed=true]::before {color: #ffb674}
+#patch-library .library-result[aria-pressed=true] span {color: #e1c5ac}
+#patch-library .library-result:focus-visible {outline-offset: -2px}
+#patch-library .library-pages {
+  margin: 0;
+  padding: 8px;
+  background: var(--memory-panel);
+  border-top: 1px solid var(--memory-line);
+}
+#patch-library #library-page {font: 12px var(--mono); color: var(--memory-muted)}
+#patch-library .library-detail {
+  position: static;
+  padding: 18px;
+  border-color: var(--memory-line);
+  background: var(--memory-panel);
+  min-width: 0;
+}
+#patch-library #library-name {
+  font: 700 23px/1.2 var(--display, var(--sans));
+  margin: 0;
+  letter-spacing: -.25px;
+}
+#patch-library .library-actions {gap: 8px; margin: 14px 0}
+#patch-library [data-action=preview], #patch-library [data-action=stop] {width: 104px}
+#patch-library [data-action=preview] .icon, #patch-library [data-action=stop] {color: var(--memory-mint)}
+#patch-library [data-action=favorite] {margin-left: auto; min-width: 106px}
+#patch-library [data-action=favorite][aria-pressed=true] {border-color: #ad6e38; color: #ffb16d; background: #3b2d24}
+#patch-library [data-action=delete] {color: #ff7975}
+#patch-library #library-status {
+  font-size: 13px;
+  min-height: 0;
+  color: var(--memory-mint);
+  margin: 0 0 12px;
+}
+#patch-library .memory-envelope {
+  margin: 0 0 14px;
+  border-radius: 5px;
+  padding: 11px 14px;
+  background: var(--memory-screen);
+  border: 1px solid var(--memory-line);
+}
+#patch-library .memory-envelope figcaption {
+  font: 600 11px var(--mono);
+  color: var(--memory-mint);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#patch-library .memory-envelope svg {display: block; width: 100%; height: 62px; margin: 6px 0}
+#patch-library .memory-grid {stroke: #26323b; fill: none}
+#patch-library .memory-trace {stroke: var(--memory-mint); fill: #73dfc917; stroke-width: 2}
+#patch-library .memory-envelope dl {display: grid; grid-template-columns: repeat(4, 1fr); margin: 0}
+#patch-library .memory-envelope dt {font-size: 12px; color: var(--memory-muted)}
+#patch-library .memory-envelope dd {font: 13px/1.5 var(--mono); margin: 0}
+#patch-library #library-description {color: #f3efe5; font-size: 14px}
+#patch-library .library-detail p + p {margin-top: 6px}
+#patch-library #library-tags {font-family: var(--mono); color: #a5b5c7}
+#patch-library .library-footnote {border-top: 1px solid var(--memory-line); padding-top: 10px}
+#patch-library #library-load-note {color: #ffbf84}
+#patch-library details {padding: 0; margin: 8px 0 0; border-color: var(--memory-line)}
+#patch-library summary {color: #f3efe5; font: 600 13px/1.4 var(--sans)}
+#patch-library summary:hover {color: var(--orange)}
+#patch-library #library-routes {margin: 0 0 6px; padding-left: 18px}
+#patch-library #library-routes li {font: 12px/1.7 var(--mono)}
+#patch-library #library-save {margin-top: 10px}
+#patch-library .library-bank {border-color: var(--memory-line); margin-top: 0; padding-top: 12px}
+#patch-library .library-bank span {flex: 1 1 210px; font-size: 12px; align-self: end}
+#patch-library .library-bank button {text-decoration: none}
+#patch-library .library-bank + #library-status {margin: 10px 0 0}
+@media (min-width: 936px) and (max-height: 820px) {
+  #patch-library {padding-block: 12px}
+  #patch-library .library-header {margin-bottom: 5px}
+  #patch-library .library-filters {margin-bottom: 12px}
+  #patch-library .library-detail {padding: 12px 16px}
+  #patch-library .library-actions {margin: 10px 0}
+  #patch-library .memory-envelope {margin-bottom: 10px; padding-block: 8px}
+  #patch-library .memory-envelope svg {height: 48px}
+}
+@media (max-width: 935px) {
+  #patch-library {padding: 16px}
+  #patch-library .memory-keys {display: none}
+  #patch-library .library-body {gap: 10px}
+  #patch-library .library-detail {padding: 14px}
+  #patch-library .library-actions {gap: 6px}
+  #patch-library .library-filters {gap: 6px}
+  #patch-library .library-result {padding: 8px; grid-template-columns: 26px 1fr}
+  #patch-library button {padding-inline: 9px}
+}
+@media (max-width: 760px) {
+  #patch-library {padding: 12px}
+  #patch-library .library-header {margin-bottom: 8px}
+  #patch-library .library-header h2 {font-size: 22px}
+  #patch-library :is(.library-filters, .library-filters.memory-single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 9px;
+    margin-bottom: 10px;
+  }
+  #patch-library .library-search {grid-column: 1 / -1}
+  #patch-library :is(input, select, textarea) {font-size: 16px}
+  #patch-library .library-filters:not(.memory-single) #memory-reset {grid-column: 1 / -1}
+  #patch-library label {gap: 2px}
+  #patch-library .library-body {grid-template-columns: minmax(0, 1fr)}
+  #patch-library #library-results {flex: none; min-height: 0; height: clamp(118px, 20dvh, 206px)}
+  #patch-library .library-pages {padding: 5px}
+  #patch-library .library-detail {padding: 12px}
+  #patch-library #library-name {font-size: 20px}
+  #patch-library .library-actions {margin: 10px 0}
+  #patch-library .library-actions button {flex: 1 1 auto; min-width: 0; width: auto; padding: 8px 6px}
+  #patch-library .memory-envelope {padding: 9px}
+  #patch-library .memory-envelope dd {font-size: 12px}
+  #patch-library .library-bank button {flex: 1 1 auto}
+}
+@media (max-width: 380px) {
+  #patch-library .library-actions button {font-size: 12px}
+  #patch-library .library-actions .icon {display: none}
+  #patch-library #library-page {font-size: 11px}
+}
