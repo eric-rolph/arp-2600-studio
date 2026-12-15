@@ -1,5 +1,11 @@
 # Session, performance and audio update
 
+## Standalone 2600 console
+
+The 2600 names its performance section **Sequencer** and its instrument part panel **Clips & chains**. Use **Devices** to open the keyboard, microphone and output settings. The live meter reads the post-limiter left and right monitor channels. The waveform display is a mono sum and can cancel for opposite-polarity signals. The individual meters still show the two levels. The audio engine and recordings use stereo.
+
+Recording a phrase replaces the previous one when the count-in finishes. A checkpoint taken during count-in retains the previous phrase. Selecting a factory sound during a take finishes the note capture and keeps the captured phrase, monitor level, tempo and calibration. The independent audio recording can continue across sound changes. **Panic** stops playback and silences the synth. A microphone recording continues until stopped or power is turned off.
+
 ## Recovery
 
 Patches, shared phrases, cabinet clips and chains, calibration profiles, tape settings, trims, fades and recordings are recovered automatically on this browser and origin. Recovery does not start audio, reopen a microphone or restart a sequence. Completed takes are stored once; unfinished recordings write an incremental audio journal. A renderer-crash test verifies recovery of the journal.
@@ -34,7 +40,7 @@ New clip, Duplicate, Delete clip and the editable chain list manage the bank. Re
 
 In Clip editor, double-click adds a note, dragging moves it, and its right edge or Shift-drag changes length. Arrow keys move selected notes; Shift-arrow changes length; Delete removes. Numeric note fields remain available in Notes & motion. Automation supports step, linear and smooth segments, draggable points and numeric point values. Linear/smooth values interpolate in parameter units before the instrument's parameter smoothing.
 
-MIDI file import accepts SMF type 0/1 musical-tick files, notes, velocities, track names, channels and initial tempo. Long tracks become eight-bar clips; overflowing clip/note capacity rejects the import without changing the session. Imported clips retain each track's channel assignment; multiple tracks assigned to one cabinet are stored as separate clips. Mid-file tempo maps, controller events, program changes and SMPTE timing are not imported. Export writes type 1 notes at 960 ticks per quarter note, with one track per enabled cabinet and the selected clip/chain. Synth-control automation remains in Studio patch/session files rather than MIDI CCs.
+MIDI file import accepts SMF type 0/1 musical-tick files, notes, velocities, track names, channels and initial tempo. Long tracks become eight-bar clips; overflowing clip/note capacity rejects the import without changing the session. Multiple tracks assigned to one cabinet are stored as separate clips. The standalone 2600 has one independent part with one MIDI channel. The last track imported sets that channel and selects its clip or chain. Earlier clips remain in the bank. Mid-file tempo maps, controller events, program changes and SMPTE timing are not imported. Export writes type 1 notes at 960 ticks per quarter note, with one track per enabled cabinet and the selected clip/chain. Synth-control automation remains in Studio patch/session files rather than MIDI CCs.
 
 ## Tape and file formats
 

@@ -1,54 +1,135 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171918"><meta name="description" content="A playable 2600-inspired semi-modular instrument with patch cables, live voice processing, MIDI and a multitrack varispeed tape studio."><title>2600 Studio · Synthesizer and recorder</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/interface.css"><link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/studio-upgrade.css"><link rel="stylesheet" href="/performance.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#151719"><meta name="description" content="A playable 2600-inspired semi-modular instrument with patch cables, live voice processing, MIDI and a multitrack varispeed tape studio."><title>2600 Studio · Synthesizer and recorder</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/library.css"><link rel="stylesheet" href="/studio-upgrade.css"><link rel="stylesheet" href="/performance.css"><link rel="stylesheet" href="/interface.css"><link rel="stylesheet" href="/waveform.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
 <body>
-<header class="masthead"><div class="identity"><span class="mark">Ⅱ╱</span><div><h1>2600 <span>STUDIO</span></h1><p>SEMI-MODULAR SYNTHESIZER</p></div></div><div class="header-right"><span id="audio-state">AUDIO OFF</span><button id="power" class="primary" aria-pressed="false">⏻ Power on</button><button id="help">Help</button></div></header>
+<header class="rack-nav">
+  <div class="masthead">
+    <div class="identity">
+      <svg viewBox="0 0 48 36" width="48" height="36" aria-hidden="true"><path fill="currentColor" d="M0 32 11 4h8L8 32zm13 0L24 4h8L21 32zm13 0L37 4h8L34 32z"/></svg>
+      <h1>2600 <span>STUDIO</span></h1>
+    </div>
+    <nav aria-label="Studio">
+      <a href="#instrument" data-icon="synth">Synth</a>
+      <a href="#arrange" data-icon="sequence">Sequencer</a>
+      <a href="#clip-editor" data-icon="piano">Clip editor</a>
+      <a href="#tape" data-icon="tape">Tape</a>
+      <a href="#session" data-icon="session">Session</a>
+      <a href="#devices" data-icon="devices">Devices</a>
+    </nav>
+    <div class="header-right">
+      <div class="peak-meter" title="Stereo monitor peak after the limiter. Click the value to reset the peak hold.">
+        <div aria-hidden="true"><span>L</span><div><i id="peak-l"></i></div><span>R</span><div><i id="peak-r"></i></div></div>
+        <button id="peak-reset" aria-label="Reset output peak hold"><span id="peak-db">−∞</span><small>dBFS</small></button>
+      </div>
+      <span id="audio-state" class="sr-only">AUDIO OFF</span>
+      <button id="panic" title="Stop playback and silence the synth (Escape)">Panic</button>
+      <button id="power" class="primary" aria-pressed="false" data-icon="power"><span id="power-label">Power on</span></button>
+      <button id="help" aria-label="Help" title="Help and keyboard shortcuts" data-icon="help"></button>
+    </div>
+  </div>
+</header>
 <main>
-<section class="performance-bar" aria-label="Performance setup"><div class="preset-field"><label for="preset">PATCH MEMORY</label><select id="preset"></select><button id="save-patch" title="Save patch to this browser">Save</button><button id="export-patch">Export</button><label class="button" for="import-patch">Import</label><input id="import-patch" type="file" accept=".json" hidden></div><div class="connections"><button id="mic">○ Microphone</button><select id="mic-device" aria-label="Microphone device"><option value="">Default input</option></select><button id="midi">○ MIDI</button><button id="panic" class="danger">Panic</button></div></section>
-<p id="preset-note" class="preset-note"></p>
-<div class="status-line"><span id="status" role="status">Press Power on, then play a key.</span><span id="midi-status">COMPUTER KEYS A–K · Z/X OCTAVE</span></div>
-<section class="cabinet" aria-label="2600 synthesizer">
-<div class="cabinet-top"><span>VOLTAGE CONTROLLED SYNTHESIZER</span><span class="engraved">2600 / PATCH PANEL</span><div class="screw"></div></div>
-<div id="rack"><svg id="cables" aria-hidden="true"></svg><div id="modules" class="module-grid"></div></div>
-<div class="patch-strip"><span class="orange">PATCH BAY</span><span id="patch-hint">Click or drag between an output and an input. Click a connected input to unplug it.</span><button id="dock-keys" aria-pressed="false">Dock keys</button><button id="show-normals" aria-pressed="false">Show signal path</button><button id="clear-patch">Unpatch all</button></div>
-<div id="routing" class="routing" hidden><div class="signal-flow">VCO 1 + VCO 2 + VCO 3 / NOISE / RING → VCF → VCA → SPRING → OUTPUT<br>KEYBOARD → OSCILLATOR PITCH · ADSR → FILTER + VCA · PREAMP → ENVELOPE FOLLOWER</div><div class="route-maker"><label>From <select id="route-source"></select></label><label>To <select id="route-dest"></select></label><button id="connect-route">Patch cable</button></div><div id="route-list"></div></div>
-<div class="keyboard-panel"><div class="keyboard-controls"><strong>3620</strong><span>KEYBOARD CONTROLLER</span><div class="keyboard-extras"><label><input type="checkbox" id="duo">DUO</label><button id="manual-gate">Gate</button></div><div class="octave-row"><button id="oct-down" aria-label="Octave down">−</button><output id="octave">OCT 0</output><button id="oct-up" aria-label="Octave up">+</button></div><label>PORTAMENTO<input id="glide" type="range" min="0" max="1" step=".005" value="0"></label><label>VIBRATO<input id="vibrato" type="range" min="0" max="1" step=".01" value="0"></label></div><div id="keyboard" class="keyboard" aria-label="Four octave keyboard"></div></div>
+<div id="instrument">
+<section class="performance-bar" aria-label="Performance setup">
+  <div class="preset-field">
+    <div class="preset-picker">
+      <button id="previous" data-icon="previous" aria-label="Previous patch" title="Previous patch"></button>
+      <div><label for="preset">Patch memory</label><span id="patch-number"></span><select id="preset"></select><span id="unnamed-patch" hidden>Custom patch</span></div>
+      <button id="next" data-icon="next" aria-label="Next patch" title="Next patch"></button>
+    </div>
+    <div id="library-slot"></div>
+    <div class="file-group">
+      <button id="save-patch" title="Save patch to this browser" data-icon="save">Save</button>
+      <button id="export-patch">Export</button>
+      <label class="button" for="import-patch">Import</label><input id="import-patch" type="file" accept=".json" hidden>
+    </div>
+  </div>
+  <div class="connections">
+    <button id="mic" title="Toggle microphone"><span id="mic-state">○</span> Microphone</button>
+    <select id="mic-device" aria-label="Microphone device" hidden><option value="">Default input</option></select>
+    <button id="midi"><span id="midi-state">○</span> MIDI</button>
+    <button id="dock-keys" aria-pressed="true" aria-controls="keyboard-deck" data-icon="keys">Keys</button>
+  </div>
 </section>
-<section class="tape-deck" aria-label="Variable speed tape studio"><div class="tape-top"><div><p class="eyebrow">TAPE RECORDER</p><h2>Recordings</h2></div><div class="tape-time"><span id="tape-lamp"></span><output id="tape-time">00:00.00</output><span id="tape-status">STOPPED</span></div></div>
+<div class="patch-description"><span data-icon="info" aria-hidden="true"></span><p id="preset-note" class="preset-note"></p></div>
+<section class="cabinet" aria-label="2600 synthesizer">
+<div class="patch-strip">
+  <i class="screw" aria-hidden="true"></i>
+  <strong>Patch bay</strong><span id="patch-hint">Click or drag between an output and an input.</span>
+  <button id="show-cables" aria-pressed="true" data-icon="cable">Cables <span id="cable-count">0</span></button>
+  <button id="show-normals" aria-pressed="false" aria-controls="routing" data-icon="route">Show signal path</button>
+  <button id="clear-patch">Unpatch all</button>
+  <i class="screw" aria-hidden="true"></i>
+</div>
+<div id="routing" class="routing" hidden><div class="signal-flow">VCO 1 + VCO 2 + VCO 3 / NOISE / RING → VCF → VCA → SPRING → OUTPUT<br>KEYBOARD → OSCILLATOR PITCH · ADSR → FILTER + VCA · PREAMP → ENVELOPE FOLLOWER</div><div class="route-maker"><label>From <select id="route-source"></select></label><label>To <select id="route-dest"></select></label><button id="connect-route">Patch cable</button></div><div id="route-list"></div></div>
+<div id="rack"><svg id="cables" aria-hidden="true"></svg><div id="modules" class="module-grid"></div></div>
+</section></div>
+<div id="arrange"></div>
+<section id="tape" class="tape-deck" aria-label="Variable speed tape studio"><div class="tape-top"><div><p class="eyebrow">TAPE RECORDER</p><h2>Recordings</h2></div><div class="tape-time"><span id="tape-lamp"></span><output id="tape-time">00:00.00</output><span id="tape-status">STOPPED</span></div></div>
 <div class="tape-surface"><div class="transport"><div class="reels" aria-hidden="true"><canvas id="reels" width="300" height="112"></canvas></div><div class="transport-buttons"><button id="record" class="record">● Record</button><button id="tape-stop">■ Stop</button><button id="tape-play">▶ Play</button></div><div class="transport-options"><label><input id="loop" type="checkbox"> Loop</label><label><input id="reverse" type="checkbox"> Reverse</label><label class="button" for="import-audio">Import audio</label><input type="file" id="import-audio" accept="audio/*" hidden></div><p>Record the synth and microphone as separate tracks. Play an earlier take while recording another.</p></div><div class="tape-controls"><label class="speed-control">TAPE SPEED <output id="speed-readout">1.00× · +0.0 st</output><input type="range" id="tape-speed" min="-2" max="2" step=".01" value="0"></label><div class="speed-buttons"><button data-speed=".5">½×</button><button data-speed="1" class="active">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></div><div class="tape-knobs"><label>SATURATION<input id="saturation" type="range" min="0" max="1" step=".01" value=".15"></label><label>WOW<input id="wow" type="range" min="0" max=".02" step=".0001" value=".002"></label><label>FLUTTER<input id="flutter" type="range" min="0" max=".01" step=".0001" value=".001"></label></div><p>Tape speed changes pitch and duration together. Each take has its own speed control.</p></div><div class="scope-section"><div class="scope-heading"><span>LIVE SIGNAL</span><span class="scope-key">● OUTPUT <i>● VOICE</i></span></div><canvas id="scope" width="520" height="160" aria-label="Live waveform: orange output including tape and green microphone"></canvas><div class="meter-line"><span>OUT</span><meter id="out-meter" min="0" max="1" value="0"></meter><span>MIC</span><meter id="mic-meter" min="0" max="1" value="0"></meter></div></div></div>
 <div class="takes-header"><span id="take-count">0 TAKES</span><span>Local session · audio stays on this device · 3 minutes per take</span><button id="export-mix">↓ Export mix WAV</button></div><div id="takes"><div class="empty-tape">No recordings yet.<span>Press Record to capture the synth and microphone.</span></div></div>
 </section>
+<section id="session" class="studio-panel">
+  <h2>Session &amp; recovery</h2>
+  <p>Save a portable copy of the patch, clips, tape edits and original recordings. Automatic recovery stays in this browser.</p>
+</section>
+<div id="devices"></div>
 <footer><span>2600 STUDIO <b>•</b> Browser synthesizer</span><span>Use headphones for live microphone patches. <button id="about">Model notes</button></span></footer>
 </main>
-<dialog id="guide">
+<aside class="keyboard-deck" aria-label="Keyboard and tape controls">
+  <div class="status-line">
+    <span id="status" role="status">Play a key to start audio.</span>
+    <span id="midi-status">A–K to play · Z / X to shift octave</span>
+    <button id="fold-keys" aria-expanded="true" aria-controls="keyboard-deck" data-icon="down">Keyboard</button>
+  </div>
+  <div id="keyboard-deck"><div class="keyboard-panel"><div class="keyboard-controls"><strong>3620</strong><span>KEYBOARD</span><div class="keyboard-extras"><label><input type="checkbox" id="duo">DUO</label><button id="manual-gate">Gate</button></div><div class="octave-row"><button id="oct-down" aria-label="Octave down">−</button><output id="octave">OCT 0</output><button id="oct-up" aria-label="Octave up">+</button></div><label>PORTAMENTO<input id="glide" type="range" min="0" max="2" step=".005" value="0"></label><label>VIBRATO<input id="vibrato" type="range" min="0" max="1" step=".01" value="0"></label></div><div id="keyboard" class="keyboard" aria-label="Four octave keyboard"></div>
+  <div class="quick-tape">
+    <div><a href="#tape" title="Open tape deck">Tape</a><span id="quick-time">00:00.00</span></div>
+    <div class="quick-buttons">
+      <button id="quick-record" data-icon="record" aria-label="Record tape" title="Record tape"></button>
+      <button id="quick-stop" data-icon="stop" aria-label="Stop tape" title="Stop tape"></button>
+      <button id="quick-play" data-icon="play" aria-label="Play tape" title="Play tape"></button>
+    </div>
+  </div>
+</div></div>
+</aside>
+<dialog id="parameter-dialog" aria-labelledby="parameter-title">
+  <form>
+    <h2 id="parameter-title"></h2>
+    <div><input type="number" id="parameter-value" aria-labelledby="parameter-title" aria-describedby="parameter-unit parameter-limits" step="any" required autofocus><span id="parameter-unit"></span></div>
+    <p id="parameter-limits"></p>
+    <div><button type="button" id="parameter-default">Default</button><button type="button" id="parameter-cancel">Cancel</button><button type="submit" class="primary">Apply</button></div>
+  </form>
+</dialog>
+<dialog id="guide" aria-label="Using 2600 Studio">
 <button class="close-dialog" aria-label="Close help">×</button>
 <h2>Using 2600 Studio</h2>
 <div class="guide-columns"><div>
 <h3>Play</h3>
-<p>Press Power on. Play the on-screen keyboard or use A W S E D F T G Y H U J K. Z and X shift octaves. Dock keys keeps the keyboard visible while you scroll. Phones show two octaves at a time.</p>
+<p>Press Power on, or start directly with a key. Play the on-screen keyboard or use A W S E D F T G Y H U J K. Z and X shift octaves. Keys shows or hides the keyboard. The three tape buttons beside it record, stop and play takes while you work. Phones show two octaves at a time.</p>
 <p>The synth plays one note at a time, with priority given to the last key pressed. DUO sends the lower note to VCO 1 and VCO 3, and the upper note to VCO 2. Both notes share the envelopes. Hold Gate to trigger an envelope without playing a key.</p>
-<p>A connected MIDI keyboard can send notes, pitch bend, modulation and sustain. Patch memory has starting sounds for bass, leads, percussion, pads and voice processing. The text below the list describes each patch.</p>
+<p>A connected MIDI keyboard can send notes, pitch bend, modulation and sustain. Factory patches keep your tempo, master level and recorded phrases. Patch memory has starting sounds for bass, leads, percussion, pads and voice processing. The text below the list describes each patch.</p>
 <h3>Microphone</h3>
 <p>Enable the microphone, then press Patch mic in the External input section. Click any green-ringed input to connect it. You can also drag from MIC OUT, or select Microphone in the routing list. One microphone output can feed several inputs at once.</p>
 <p>Mic gain controls the signal level. Raise the destination's level or modulation fader to hear its effect. MIC OUT carries audio. ENV carries your voice's loudness and is more useful for envelope, pitch or gate control. The amplifier must be open, either from a held key or its Initial fader, to hear an audio patch.</p>
 <p>Use headphones to avoid feedback. Select "Droid · voice + circuit", then enable Microphone. Your voice enters the ring modulator. Its envelope controls the amplifier and filter. Speak while playing to combine the two signals.</p>
-<p>The green trace shows microphone input. The orange trace shows the output. Voice patches need microphone input to make sound.</p>
+<p>In Tape, the green trace shows microphone input. The orange trace shows the output. Voice patches need microphone input to make sound.</p>
 <h3>Patch cables</h3>
 <p>Click a jack and move the pointer to draw out a cable. Compatible jacks have green rings. Click one to connect, or drag from one jack and release over the other. You can start at either an output or an unconnected input.</p>
 <p>Each input accepts one cable. Connecting another replaces it. Click a connected input to unplug it and restore its printed internal source. Press Escape or click outside the jacks to cancel a loose cable.</p>
-<p>You can also tab to a jack and press Enter or Space. "Show signal path" has a routing list with connection and removal controls. Double-click a fader to reset it. Arrow keys adjust a focused fader.</p>
+<p>You can also tab to a jack and press Enter or Space. "Show signal path" has a routing list with connection and removal controls. Double-click a fader to reset it. Arrow keys adjust a focused fader. Select its value to enter an exact setting. Cables dims the wiring while keeping it connected.</p>
 </div><div>
 <h3>Patch library</h3><p>Browse library searches patches by sound, instrument and technique. Filter by category or play mode, keep favorites, and preview sounds without changing your patch. Microphone previews use a generated test signal. Load patch applies the selected settings. Save current patch adds a memory with tags and notes; Edit name &amp; notes changes a saved memory. Download bank exports your patches, favorites or search results. Import bank adds memories and numbers duplicate names. Banks contain settings, not tape recordings.</p><p>2600 banks can also be imported into TONTO Studio.</p><h3>Record and export</h3>
 <p>Record captures the synth and a separate microphone track. Stop keeps the take. Raise DRY VOICE to mix in the microphone recording before the filter and ring modulator. You can play existing takes while recording another.</p>
-<p>Tape speed changes pitch and duration together. Reverse changes playback direction. Saturation adds distortion. Wow and flutter add slow and fast speed variation. Each take has its own speed, start time and level controls.</p>
+<p>Tape speed changes pitch and duration together. Reverse changes playback direction. Saturation adds distortion. Wow and flutter add slow and fast speed variation. Each take has independent speed, start time and levels. Drag the waveform handles to trim the take. With a handle selected, the arrow keys move it 1 ms, Shift and an arrow move it 10 ms, and Page Up or Page Down moves it 100 ms. Use Trim, fades &amp; name for numerical adjustments.</p>
 <p>Export mix saves a stereo WAV with the current tape settings. Choose 16-bit, 24-bit or 32-bit float; 24-bit is the default. Synth WAV and Voice WAV save the original tracks. Automatic recovery stores recordings locally and restores them after a reload. Save session downloads the patch, tape settings and all takes as a portable backup with full-resolution audio. Open session restores that file in this studio. Patch JSON alone does not include recordings.</p>
 <p>Save stores the current patch in this browser. Export saves it as a JSON file that you can import later.</p>
 <h3>Audio controls</h3>
-<p>Panic releases held notes and clears feedback and reverb. Press Microphone again to disconnect the input. If the browser denies microphone access, change the site's permission and try again. Use Chrome or Edge for MIDI.</p>
+<p>Panic stops playback, releases notes and silences the synth. Play a new note or adjust a synth control to resume. Use Stop on the tape deck to finish a recording. Turning audio off disconnects the microphone. Press Microphone again to disconnect the input while keeping audio on. If the browser denies microphone access, change the site's permission and try again. Use Chrome or Edge for MIDI.</p>
 </div></div>
 <details><summary>Model notes and references</summary>
 <p>This app models the ARP 2600's signal routing and controls. It is an independent project with no affiliation to ARP or Korg. Its sound has not been measured against a physical 2600.</p>
 <p>The oscillators run at twice the device sample rate. The filter and spring reverb are digital approximations. The model does not reproduce measured component tolerances or the differences between the 4012 and 4072 filters. Feedback connections introduce a processing delay.</p>
 <p>Duophonic mode splits oscillator pitch between two notes with shared envelopes. Voltage ranges and the panel layout are adapted for the screen. The tape recorder uses resampling, saturation and speed modulation. It does not model magnetic tape hysteresis.</p>
 <p><a href="https://www.korg.com/us/support/download/product/0/842/" target="_blank" rel="noreferrer">Korg's original 2600 manual and patch book</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet" target="_blank" rel="noreferrer">Web AudioWorklet documentation</a></p>
-</details><h2>Session and performance</h2><p>Automatic recovery restores this browser’s last patch, clips and recordings with audio stopped. Play together starts clips and tape on the shared clock. Instrument parts provides MIDI channels, clip banks and chains. Clip editor adds draggable notes and automation curves. Tape edits include trim, fades and 24-bit or 32-bit float WAV export. Calibration profiles apply measured corrections; hardware equivalence remains unverified.</p><h2>Device setup and measurement</h2><p>Open Keyboard, microphone &amp; output to choose a MIDI input and channel, check key and wheel messages, select a microphone, or change the monitor output where your browser supports it. Device choices stay in this browser, separate from patches. Export device check saves the activity and device details without audio. For oscillator calibration, measure at least three documented pitches across an octave, then Fit tuning &amp; tracking. Enable Apply profile to use the result.</p></dialog>
+</details><h2>Session and performance</h2><p>Automatic recovery restores this browser’s last patch, clips and recordings with audio stopped. Play together starts clips and tape on the shared clock. Clips &amp; chains lets you choose the part’s MIDI channel and organize phrases. Clip editor adds draggable notes and automation curves. Tape edits include trim, fades and 24-bit or 32-bit float WAV export. Calibration profiles apply measured corrections; hardware equivalence remains unverified.</p><h2>Device setup and measurement</h2><p>Open Keyboard, microphone &amp; output to choose a MIDI input and channel, check key and wheel messages, select a microphone, or change the monitor output where your browser supports it. Device choices stay in this browser, separate from patches. Export device check saves the activity and device details without audio. For oscillator calibration, measure at least three documented pitches across an octave, then Fit tuning &amp; tracking. Enable Apply profile to use the result.</p></dialog>
 <script type="module" src="/app.js"></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4d220b5bd7ac4258bfbee4fd71c42f8e"}'></script><!-- End Cloudflare Web Analytics --></body></html>

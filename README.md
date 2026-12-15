@@ -9,18 +9,16 @@
   </a>
 </p>
 
-## Device setup and calibration
+A browser instrument inspired by the ARP 2600, with 64 starting sounds, patch cables, MIDI, live microphone processing and a multitrack tape deck. [Open 2600 Studio](https://arp-2600-studio.ericrolph.workers.dev).
 
-Both studios now include saved keyboard/channel, microphone and output choices; live MIDI activity; and a downloadable device check. Calibration can fit oscillator tuning and tracking from multiple documented pitches. Recovery supports retry after a storage failure, and pending microphone/tape starts can be canceled safely. See the [workflow and validation guide](docs/studio-completion.md).
+## Studio workflow
 
-## Session and performance update
-
-Automatic local recovery now includes unfinished recordings. Shared transport, MIDI clock, cabinet clip banks/chains, overdub, draggable notes and automation, tape trims/fades, MIDI files and 24-bit/32-bit float WAV are available. The standalone 2600 also has performance capture, MIDI learn and patch undo/redo. TONTO adds frequency shifting, phasing and quad routing. See the [workflow, limits and validation guide](docs/studio-completion.md), including the remaining hardware-calibration work.
-
-
-A browser synthesizer based on the ARP 2600, with microphone processing and a multitrack tape recorder.
-
-**Live:** https://arp-2600-studio.ericrolph.workers.dev
+- **Synth** keeps the keyboard within reach as you scroll. Select a fader value to enter an exact setting in the displayed unit. Double-click the slider to reset it. Use **Cables** to dim the lines while editing. **Show signal path** opens a keyboard-accessible routing list.
+- **Library** lets you search, audition, save and organize sounds. Switching factory sounds keeps the master level, tempo, calibration and clips, including the pass just captured. Saved patches and sessions restore their own settings.
+- **Sequencer** records notes and automation, with a metronome, count-in, overdub, adjustable grids, MIDI clock and clip chains. **Clip editor** provides note and automation editing and MIDI import/export.
+- **Tape** records the instrument and preamplified microphone separately. On desktop the keyboard deck also has record, stop and play controls. Trim the waveform with the orange handles or enter source times under **Trim, fades & name**. Arrow keys move the selected handle by 1 ms, Shift and arrows by 10 ms, and Page Up or Down by 100 ms. The moving line estimates source position without individual wow and flutter cycles. Mix export applies edits. Stem exports retain the full source.
+- **Session** saves a portable backup and manages local recovery. **Devices** selects the MIDI input, channel, microphone and monitor output, and opens the calibration tools. See the [workflow and validation guide](docs/studio-completion.md).
+- The L/R meters show the two monitor channels after the master and limiter. Click the dBFS reading to reset peak hold. The reading is sampled from the browser analysers. It does not measure intersample peaks, loudness or the exported master.
 
 ## Play
 
@@ -31,9 +29,9 @@ A browser synthesizer based on the ARP 2600, with microphone processing and a mu
 5. **Record** preserves stereo synth and a separate mono preamplified voice stem. **Stop** keeps the take. Existing takes can play while recording another pass; the previous take is not destructively baked into the new recording.
 6. Tape speed links pitch and duration. Levels, speed, saturation, wow and flutter update during playback without restarting it. Reverse and start-offset changes restart transport. Each layer has an independent speed, offset, reverse and mute. Export a stereo WAV mix or original stems before closing the page.
 
-The keyboard starts monophonic with last-note priority. **DUO** splits lower/upper held notes across oscillator pitches while retaining shared envelopes. **Gate** is a manual envelope trigger. Touch allows multiple fingers. Phones show two octaves with octave switching. **Dock keys** keeps the keyboard visible while scrolling. **Panic** resets gates, feedback, and reverb.
+The keyboard starts monophonic with last-note priority. **DUO** splits lower/upper held notes across oscillator pitches while retaining shared envelopes. **Gate** is a manual envelope trigger. Touch allows multiple fingers. Phones show two octaves with octave switching. **Keys** toggles the keyboard. **Panic** stops playback and silences the synth, including drones. Play a note, adjust the synth or restart playback to resume. Tape recording and the microphone input stay independent. Turning audio off finishes the take and disconnects the microphone.
 
-Audio processing and recordings stay in the browser. No microphone audio is sent to Cloudflare or GitHub. The Worker serves static application files. Takes are in memory, up to eight takes of three minutes each, unless you save them. **Save session** downloads the patch, tape settings and all takes as exact 32-bit float audio in a `.synthsession` file. **Open session** restores it in this studio. Save before reloading or closing. Patches can also be stored in localStorage or exported as JSON; patch files alone do not contain recordings.
+Audio processing and recordings stay in the browser. No microphone audio is sent to Cloudflare or GitHub. The Worker serves static application files. A session holds eight takes of up to three minutes each. Automatic recovery uses local browser storage, which can be cleared or run out of space. **Save session** downloads the patch, tape settings and all takes as exact 32-bit float audio in a `.synthsession` file. **Open session** restores it in this studio. Save a portable backup before clearing site data or switching devices. Patches can also be stored in localStorage or exported as JSON; patch files alone do not contain recordings.
 
 **Patch a microphone anywhere.** Enable the microphone, then click **Patch mic** in External input and choose any highlighted input. You can also drag **MIC OUT** to an input or select **Microphone** in the routing form. One output can feed several inputs. Mic gain sets its level; the destination's level or modulation fader controls its effect. Use **ENV** for voice-loudness control of envelopes or gates. Disconnecting the microphone keeps its cables for the next session within the page. Existing saved patches retain their microphone connections.
 
@@ -45,7 +43,7 @@ Patch memory contains 64 starting sounds, grouped by type. These include plucked
 
 ## Synthesis architecture
 
-- Three oscillators with PolyBLEP saw and pulse edges; VCO 2 also offers sine and integrated triangle. Oscillators and the nonlinear four-pole filter run at 2× the audio context sample rate. Live audio requests a 48 kHz context; the browser converts to the output device when needed.
+- Three oscillators with PolyBLEP saw and pulse edges; VCO 2 also offers sine and integrated triangle. Oscillators, the nonlinear four-pole filter, VCA and final saturation run at 2× the audio context sample rate. A half-band FIR filter reduces aliasing before the spring reverb and adds 12 frames of delay (0.25 ms at 48 kHz). Live audio requests a 48 kHz context; the browser converts to the output device when needed.
 - Per-oscillator pitch/FM, low-frequency range, coarse/fine tune, pulse width and VCO 2 PWM.
 - Normalled mixer inputs into the VCF; keyboard tracking, envelope and audio-rate cutoff modulation; resonance and input saturation.
 - ADSR and AR envelopes with patchable gates. VCA initial gain and separate envelope depths; ring and filter audio inputs.
@@ -65,7 +63,7 @@ Reference: [Korg original 2600 manual, patch book, and 3620 manual](https://www.
 
 ## Local development
 
-Requires Node.js 22+ and npm on Windows.
+Requires Node.js 22+ and npm. These commands use Windows PowerShell. On macOS or Linux, use npm and npx without the .cmd suffix.
 
 ```powershell
 npm.cmd ci
@@ -82,26 +80,8 @@ npm.cmd run test:browser
 
 Browser tests start the local server automatically; CI uses port 8788 for its isolated checkout. They use a synthetic microphone. They check mouse and touch cable dragging, keyboard patching, cancellation, target highlights, preset loading, voice input, recording, playback, WAV download and mobile layout. DSP tests check oscillator tuning, envelopes, voice gating, filter attenuation, feedback stability, WAV headers and audible output from every built-in preset. Physical hardware and analog equivalence require separate testing.
 
-## Deployment from the Windows PC
+Run `npm.cmd run test:stress` separately for real-time three-minute recording, recovery, eight-take capacity and 32-bit float export.
 
-GitHub Actions runs on the private repository's self-hosted Windows runner `windows11-arp-2600`, label `arp-2600-studio`. Pushing to `main`, or manually running the deployment workflow, installs the lockfile dependencies, runs DSP and browser checks, and deploys the Worker.
+## Deployment
 
-The deployment script loads the current Windows user's DPAPI-encrypted credentials from:
-
-`%LOCALAPPDATA%\CodexPrivate\Cloudflare\cold-hill-01a7.credentials.xml`
-
-No Cloudflare token is stored in source control, Actions secrets, or public browser assets. The process environment is cleared after deployment. R2 credentials are not needed by this application.
-
-The PC must be awake, connected to the internet, and the runner must be running under the same Windows user who encrypted the credentials. The already-published website remains available when the PC is off. Restart the runner after a reboot with:
-
-```powershell
-.\scripts\start-runner.ps1
-```
-
-Runner binaries and configuration live outside this repository in `%LOCALAPPDATA%\CodexPrivate\GitHubRunner\arp-2600-studio`. It runs as a hidden user process, not an installed Windows service. No startup task is installed. Keep the repository private and restrict who can push workflow changes: self-hosted jobs execute locally as this user. Pull requests do not trigger this deployment workflow.
-
-For a manual deployment:
-
-```powershell
-.\scripts\deploy-local.ps1
-```
+Pushing to `main` triggers the [Cloudflare deployment workflow](.github/workflows/deploy.yml) on a GitHub-hosted Ubuntu runner. It installs the locked dependencies and runs the syntax, shared-module, DSP and Chromium checks before deploying the Worker. A failed check stops deployment. The workflow uses the repository’s Cloudflare API token and account ID secrets. A separate cloud CI workflow runs syntax, shared-module and unit checks for pull requests.

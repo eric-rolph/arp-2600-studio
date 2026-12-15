@@ -4,6 +4,77 @@ import {SynthCore,Envelope,Ladder} from '../public/dsp.js';
 import {presets,defaults} from '../public/model.js';
 import {encodeWav} from '../public/tape.js';
 const rms=a=>Math.sqrt(a.reduce((n,v)=>n+v*v,0)/a.length);
+
+test('first attack uses the recalled patch, then control smoothing is time-based',()=>{
+  const transitions=[];
+  for(const rate of [24000,48000,96000]){
+    const s=new SynthCore(rate);
+    s.set({attack:.001,cutoff:800,v1coarse:-24});
+    s.noteOn(60);
+    for(let i=0;i<rate/1000;i++)s.tick();
+    assert.ok(s.adsr.value>.999,'1 ms attack was softened on recall');
+    assert.equal(s.params.v1coarse,-24);
+    assert.equal(s.params.cutoff,800);
+    s.set({cutoff:1800});
+    for(let i=0;i<rate/250;i++)s.tick();
+    assert.ok(s.params.cutoff>800&&s.params.cutoff<1800);
+    transitions.push(s.params.cutoff);
+  }
+  assert.ok(Math.max(...transitions)-Math.min(...transitions)<1e-8);
+});
+
+test('downsampling rejects foldback from raw oscillator and VCA saturation',()=>{
+  const rate=48000;
+  // Exact 100 ms windows put the test frequencies on discrete Fourier bins.
+  function measure(source,hz,level){
+    const synth=new SynthCore(rate);
+    synth.set({vcaInitial:level,vcaAdsr:0,reverb:0,v2fine:0});
+    synth.patch({vcaAudio:source});
+    synth.noteOn(69+12*Math.log2(hz/440));
+    for(let i=0;i<rate/10;i++)synth.tick();
+    const data=Float32Array.from({length:rate/10},()=>synth.tick()[0]);
+    return frequency=>{
+      let real=0,imag=0;
+      for(let i=0;i<data.length;i++){
+        const angle=2*Math.PI*i*frequency/rate;
+        real+=data[i]*Math.cos(angle);imag+=data[i]*Math.sin(angle);
+      }
+      return 2*Math.hypot(real,imag)/data.length;
+    };
+  }
+  const pulse=measure('v2pulse',7000,.2);
+  assert.ok(pulse(7000)>.2);
+  assert.ok(pulse(13000)/pulse(7000)<.001,'35 kHz fifth harmonic folded to 13 kHz');
+  const saturated=measure('v2sine',9000,.9);
+  assert.ok(saturated(9000)>.55);
+  assert.ok(saturated(21000)/saturated(9000)<.01,'27 kHz saturation harmonic folded to 21 kHz');
+  assert.ok(measure('v2sine',16000,.02)(16000)>.016,'audible high frequencies were lost');
+});
+
+test('DUO sends upper pitch to VCO 2 by default, respecting explicit pitch cables',()=>{
+  const s=new SynthCore(48000);
+  s.set({duo:1,v2fine:0});
+  s.noteOn(57,1,true,57,69);
+  function pitch(){
+    let rising=0,previous=0;
+    for(let i=0;i<12000;i++){
+      s.tick();
+      if(previous<0&&s.signals.v2sine>=0)rising++;
+      previous=s.signals.v2sine;
+    }
+    return rising*4;
+  }
+  assert.ok(Math.abs(pitch()-440)<=4);
+  s.patch({v2pitch:'keyboard'});
+  assert.ok(Math.abs(pitch()-220)<=4);
+  s.patch({});
+  assert.ok(Math.abs(pitch()-440)<=4);
+  s.patch({v2pitch:'keyboardUpper'});
+  s.set({duo:0});
+  for(let i=0;i<2000;i++)s.tick();
+  assert.ok(Math.abs(pitch()-220)<=4,'turning DUO off should restore last-note priority');
+});
+
 test('unpatched instrument is silent until gated, then responds to notes and release',()=>{
   const s=new SynthCore(48000);let out=Array.from({length:4800},()=>s.tick()[0]);assert.equal(rms(out),0);
   s.noteOn(60);out=Array.from({length:24000},()=>s.tick()[0]);assert.ok(rms(out)>.03);
