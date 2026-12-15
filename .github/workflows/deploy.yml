@@ -1,32 +1,42 @@
-name: Verify and deploy from Windows
+name: Verify and deploy to Cloudflare Workers
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: production-worker
   cancel-in-progress: false
+
 jobs:
   deploy:
     if: github.repository == 'eric-rolph/arp-2600-studio'
-    runs-on: [self-hosted, Windows, X64, arp-2600-studio]
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
-    defaults:
-      run:
-        shell: pwsh
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
       - name: Install exact dependencies
-        run: npm.cmd ci --no-fund --no-audit
+        run: npm ci --no-fund --no-audit
       - name: Verify DSP and JavaScript
-        run: npm.cmd run check
-      - name: Prepare browser checks
-        run: npx.cmd playwright install chromium
+        run: npm run check
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
       - name: Verify audio, tape, sessions and patching
-        run: npm.cmd run test:browser
-      - name: Deploy using this Windows user's encrypted credential store
-        run: ./scripts/deploy-local.ps1
+        run: npm run test:browser
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
