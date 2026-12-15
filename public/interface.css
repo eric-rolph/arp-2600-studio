@@ -28,7 +28,7 @@ output,input[type=number],.meter-line{font-variant-numeric:tabular-nums}
  .masthead{padding-bottom:18px}.header-right #help{display:inline-block}.header-right{gap:6px}.header-right button{font-size:11px;padding-inline:9px}.identity h1{font-size:23px}
  .preset-field{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}.preset-field label:not(.button){grid-column:1/-1}.preset-field select{grid-column:1/-1;min-width:0;width:100%}.preset-field button{font-size:12px}
  .connections{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}.connections select{max-width:none;min-width:0;width:100%}.connections button{font-size:12px}
- .module h2{font-size:12px;flex-wrap:wrap;align-items:baseline;gap:2px 7px}.module h2 b{font-size:10px}.module .sub{font-size:9px;min-height:27px}.fader>span{font-size:10px;height:34px;overflow-wrap:normal}.normal-label{font-size:9px}.faders{gap:7px}
+ .module h2{font-size:12px;flex-wrap:wrap;align-items:baseline;gap:2px 7px}.module h2 b{font-size:10px}.module .sub{font-size:9px;min-height:27px}.fader>span{font-size:10px;height:34px}.normal-label{font-size:9px}.faders{gap:7px}
  .scope-heading{gap:10px}.scope-key{font-size:9px}.patch-strip{gap:9px}.patch-strip button{min-height:34px}.keyboard-controls{gap:9px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
